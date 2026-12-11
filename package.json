@@ -1,0 +1,35 @@
+{
+  "name": "apothecode-samples",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ApotheCode engineering samples: tested TypeScript code derived from production systems, with provenance and documentation.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "packages/01-nextjs-react",
+    "packages/02-ai-request-validation",
+    "packages/03-reliable-api-integration",
+    "packages/04-deterministic-processing"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "verify:provenance": "node scripts/verify-provenance.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run scan:secrets && npm run verify:registers && npm run verify:provenance",
+    "verify:registers": "node scripts/build-registers.mjs --check"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.5",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

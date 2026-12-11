@@ -1,0 +1,563 @@
+{
+  "package": "@portfolio/ai-request-validation",
+  "files": [
+    {
+      "path": "src/audio/sanitize.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-01",
+        "M-02-02",
+        "M-02-03",
+        "M-02-04",
+        "M-02-05",
+        "M-02-06",
+        "M-02-07",
+        "M-02-30",
+        "M-02-34"
+      ]
+    },
+    {
+      "path": "src/audio/requestValidation.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-08",
+        "M-02-09",
+        "M-02-10",
+        "M-02-25",
+        "M-02-26"
+      ]
+    },
+    {
+      "path": "src/images/requestValidation.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-11",
+        "M-02-12",
+        "M-02-13",
+        "M-02-27",
+        "M-02-28"
+      ]
+    },
+    {
+      "path": "src/llm/requestValidation.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-14",
+        "M-02-15",
+        "M-02-16",
+        "M-02-17",
+        "M-02-29"
+      ]
+    },
+    {
+      "path": "src/images/imageValidation.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-18",
+        "M-02-19",
+        "M-02-20"
+      ]
+    },
+    {
+      "path": "src/policyCap.ts",
+      "classification": "new"
+    },
+    {
+      "path": "src/untypedInput.ts",
+      "classification": "new"
+    },
+    {
+      "path": "src/index.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/fixtures/imageBytes.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-21"
+      ]
+    },
+    {
+      "path": "test/adapted/audioIds.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-22",
+        "M-02-31",
+        "M-02-32"
+      ]
+    },
+    {
+      "path": "test/adapted/imageRequestAndBytes.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-23",
+        "M-02-33"
+      ]
+    },
+    {
+      "path": "test/adapted/textRequest.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-02-24"
+      ]
+    },
+    {
+      "path": "test/sanitize.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/requestValidation.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/imageValidation.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "package.json",
+      "classification": "new"
+    },
+    {
+      "path": "tsconfig.json",
+      "classification": "new"
+    },
+    {
+      "path": "vitest.config.ts",
+      "classification": "new"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "classification": "new"
+    },
+    {
+      "path": "README.md",
+      "classification": "new"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-02-01",
+      "file": "src/audio/sanitize.ts",
+      "type": "comment-edit",
+      "description": "Module docblock rewritten as a generic filename/id safety description; references to the source domain and its governance vocabulary removed. Docblocks for IdCheck.sanitized, checkAssetId and safeResolve updated to describe the new behaviour (suggestion is always valid; lexical-only check; symlink and case caveats).",
+      "reason": "Disclosure (internal architecture wording) and accuracy of documentation."
+    },
+    {
+      "id": "M-02-02",
+      "file": "src/audio/sanitize.ts",
+      "type": "defect-fix",
+      "description": "safeResolve compares against base itself when base already ends with the separator, instead of always appending one. The source used `full.startsWith(base + sep)`, which is '//' for a posix root, a doubled backslash for a drive root and for a UNC share root, so every child of such a base was rejected.",
+      "reason": "Defect in the source (P02-D01). Fails closed, but makes the function unusable for root bases."
+    },
+    {
+      "id": "M-02-03",
+      "file": "src/audio/sanitize.ts",
+      "type": "defect-fix",
+      "description": "The `sanitized` suggestion is built by a pipeline (lowercase, charset map, collapse dot runs, leading-dot map, reserved-name stem suffix, truncate, trailing-dot map) that always yields an id checkAssetId accepts. The source left '..' intact, so the suggestion for 'a..b' was 'a..b', which the same function rejects.",
+      "reason": "Defect in the source (P02-D02): a suggestion must itself be safe. Covered by a seeded property test."
+    },
+    {
+      "id": "M-02-04",
+      "file": "src/audio/sanitize.ts",
+      "type": "defect-fix",
+      "description": "checkAssetId additionally rejects uppercase letters (accepted charset is now [a-z0-9._-]), a trailing '.', and Windows reserved device names (CON, PRN, AUX, NUL, COM0-9, LPT0-9, case-insensitive, with or without an extension).",
+      "reason": "P02-D03. Hardened as defence in depth because the function is a general-purpose exported guard: lowercase-only makes case-only collisions impossible by construction on case-insensitive filesystems. Behaviour change: mixed-case ids that the source accepted are now rejected."
+    },
+    {
+      "id": "M-02-05",
+      "file": "src/audio/sanitize.ts",
+      "type": "api-change",
+      "description": "Added createSafeResolve(pathApi) so the containment check can be bound to path.posix or path.win32; safeResolve is now createSafeResolve(node:path). Exported PathApi, SafeResolve and MAX_ID_LENGTH.",
+      "reason": "Lets tests exercise posix and win32 semantics deterministically on any host."
+    },
+    {
+      "id": "M-02-06",
+      "file": "src/audio/sanitize.ts",
+      "type": "api-change",
+      "description": "safeResolve returns null for an empty baseDir (which node:path resolves to the working directory) and for any NUL byte in the base or a part.",
+      "reason": "Fail-closed hardening added during extraction."
+    },
+    {
+      "id": "M-02-07",
+      "file": "src/audio/sanitize.ts",
+      "type": "refactor",
+      "description": "Control-character test rewritten from a regex with control-character escapes to a charCodeAt loop (same set, 0x00-0x1f). Length limit and its message use MAX_ID_LENGTH. Behaviour-preserving internal rewrite: the exported signatures, parameters and return types are identical to the source. Originally recorded as api-change, before the refactor type existed.",
+      "reason": "The portfolio lint rules (no-control-regex) reject the original regex; behaviour is unchanged."
+    },
+    {
+      "id": "M-02-08",
+      "file": "src/audio/requestValidation.ts",
+      "type": "sanitisation",
+      "description": "Docblock no longer contains vendor or module references; an error message no longer names a project environment variable. The policyMaxInputChars field doc comment no longer names the source policy key and now states the unit (UTF-16 code units).",
+      "reason": "Disclosure of vendor choice and operational metadata."
+    },
+    {
+      "id": "M-02-09",
+      "file": "src/audio/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "policyMaxInputChars is validated with policyCapError (positive safe integer); an unusable cap adds an error and the length comparison is skipped.",
+      "reason": "Defect in the source (P02-D04): `length > NaN` is false, so a NaN cap failed open."
+    },
+    {
+      "id": "M-02-10",
+      "file": "src/audio/requestValidation.ts",
+      "type": "refactor",
+      "description": "Error templates use `reason ?? 'unknown'`; imports policyCapError. Behaviour-preserving internal rewrite: the exported signatures, parameters and return types are identical to the source. Originally recorded as api-change, before the refactor type existed.",
+      "reason": "restrict-template-expressions rejects a nullable value in a template; output is unchanged for every reachable case (reason is non-null whenever ok is false)."
+    },
+    {
+      "id": "M-02-11",
+      "file": "src/images/requestValidation.ts",
+      "type": "sanitisation",
+      "description": "Docblock and KNOWN_RESOLUTIONS comment no longer name the image vendor, its adapter helper or the cost module; added a comment documenting the two-digit aspect-ratio format. The policyMaxPromptChars field doc comment no longer names the source policy key and now states the unit (UTF-16 code units).",
+      "reason": "Disclosure of vendor choice and internal architecture; documentation of an existing limit."
+    },
+    {
+      "id": "M-02-12",
+      "file": "src/images/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "policyMaxPromptChars is validated with policyCapError; an unusable cap adds an error and the length comparison is skipped.",
+      "reason": "Defect in the source (P02-D05): a NaN cap failed open."
+    },
+    {
+      "id": "M-02-13",
+      "file": "src/images/requestValidation.ts",
+      "type": "refactor",
+      "description": "Error templates use `reason ?? 'unknown'`; imports policyCapError. Behaviour-preserving internal rewrite: the exported signatures, parameters and return types are identical to the source. Originally recorded as api-change, before the refactor type existed.",
+      "reason": "restrict-template-expressions; no reachable output change."
+    },
+    {
+      "id": "M-02-14",
+      "file": "src/llm/requestValidation.ts",
+      "type": "decoupling",
+      "description": "Removed the import of an excluded source module and the source's domain-specific constants. Replaced with exported synthetic REQUEST_STAGES ('draft', 'review', 'publish'), RequestStage and APPROVAL_GATED_STAGES ('publish'). Error wording made generic ('unknown request stage', 'requires a satisfied prior approval').",
+      "reason": "The original constants are proprietary; the gating mechanism is generic and is kept."
+    },
+    {
+      "id": "M-02-15",
+      "file": "src/llm/requestValidation.ts",
+      "type": "comment-edit",
+      "description": "Docblock rewritten without references to other source modules; documents that only an explicit `true` satisfies a gate. Field doc comments edited: approvalSatisfied now states that a missing flag counts as not approved, and policyMaxOutputTokens no longer names the source policy key.",
+      "reason": "Disclosure and accuracy."
+    },
+    {
+      "id": "M-02-16",
+      "file": "src/llm/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "Gated stages now require `approvalSatisfied === true`; the source rejected only `=== false`, so an omitted flag passed.",
+      "reason": "Defect in the source (P02-D07): a fail-open path contradicting the module's fail-closed contract."
+    },
+    {
+      "id": "M-02-17",
+      "file": "src/llm/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "policyMaxOutputTokens is validated with policyCapError; an unusable cap adds an error and the budget comparison is skipped.",
+      "reason": "Defect in the source (P02-D06): a NaN cap failed open."
+    },
+    {
+      "id": "M-02-18",
+      "file": "src/images/imageValidation.ts",
+      "type": "comment-edit",
+      "description": "Removed a docblock reference to an excluded module.",
+      "reason": "Internal architecture reference; the helper is not part of this package."
+    },
+    {
+      "id": "M-02-19",
+      "file": "src/images/imageValidation.ts",
+      "type": "api-change",
+      "description": "inspectImage and validateImageBytes accept `Uint8Array | null | undefined` (the source already guarded null at runtime; the type now says so). Non-null assertions replaced by destructuring; the size comparison reads the already-computed byte count. Options type extracted as the exported ImageBytesOptions.",
+      "reason": "The strict type-checked lint rules (no-unnecessary-condition, no-non-null-assertion) reject the original forms. Parsing logic in parsePng, parseJpeg, boundDims and inspectImage is unchanged."
+    },
+    {
+      "id": "M-02-20",
+      "file": "src/images/imageValidation.ts",
+      "type": "defect-fix",
+      "description": "validateImageBytes rejects invalid options instead of ignoring them: if either expected dimension is given, both must be positive finite numbers; minBytes and aspectTolerance must be finite and >= 0. A NaN or negative aspectTolerance is now rejected with an explicit 'invalid aspectTolerance' reason instead of being reported as an aspect mismatch.",
+      "reason": "Defect in the source (P02-D08). A NaN minBytes skipped the size check, a NaN, zero or one-sided expected dimension silently skipped the aspect check, and an infinite aspectTolerance made the aspect comparison always true, so any aspect ratio passed (all fail-open). A NaN or negative tolerance failed closed in the source but with a misleading aspect-mismatch reason. Behaviour change: expected dimensions of 0 no longer mean 'no expectation'."
+    },
+    {
+      "id": "M-02-21",
+      "file": "test/fixtures/imageBytes.ts",
+      "type": "test-adaptation",
+      "description": "The source suite's fixture block moved into a shared module. JPEG and garbage literals kept as in the source. PNG fixtures, built in the source by a helper from an excluded module, are replaced by a literal decodable 1x1 PNG and a small local encoder (signature, IHDR, deflated IDAT, IEND with correct CRCs). The fixture constants are exported, and the padding array gained an explicit type argument (`new Array<number>(60)`, required by the strict lint rules). Comment wording made generic.",
+      "reason": "The source helper belongs to an excluded module, so the tests use inline fixtures."
+    },
+    {
+      "id": "M-02-22",
+      "file": "test/adapted/audioIds.test.ts",
+      "type": "test-adaptation",
+      "description": "The relevant source tests translated from the repository's own assert harness to vitest expect; imports point at the extracted modules directly; the fixture id constant replaced by a synthetic id (renamed again by M-02-31). A test of excluded code was dropped.",
+      "reason": "Only the pure assertions are portable; the excluded code and its fixtures are not carried."
+    },
+    {
+      "id": "M-02-23",
+      "file": "test/adapted/imageRequestAndBytes.test.ts",
+      "type": "test-adaptation",
+      "description": "The relevant source tests translated to vitest. Vendor model name replaced by 'image-model-a' and the fixture id constant by a synthetic id (renamed again by M-02-33); fixtures imported from test/fixtures/imageBytes.ts.",
+      "reason": "Remove vendor and research-fixture identifiers; the rest of the suite depends on excluded modules."
+    },
+    {
+      "id": "M-02-24",
+      "file": "test/adapted/textRequest.test.ts",
+      "type": "test-adaptation",
+      "description": "The relevant source tests translated to vitest. The hash helper replaced by node:crypto SHA-256; the model id replaced by 'example-model'; source stage names replaced by the synthetic 'draft' and 'publish'.",
+      "reason": "Remove proprietary vocabulary and model choice; drop the dependency on an excluded utility."
+    },
+    {
+      "id": "M-02-25",
+      "file": "src/audio/requestValidation.ts",
+      "type": "rename",
+      "description": "Domain-specific vocabulary replaced with neutral terms: the request field for the parent item's id is now collectionId (with a field doc comment), its error now reads 'unsafe collection id', and the empty-text and over-cap errors now say 'input text'.",
+      "reason": "Disclosure: the field and message names described the source domain. Behaviour change: callers pass the parent id as collectionId."
+    },
+    {
+      "id": "M-02-26",
+      "file": "src/audio/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "validateAudioRequest reads the request as unknown. A request that is not an object is rejected with 'request must be an object (got ...)'. voiceId and model are checked with stringFieldError (src/untypedInput.ts): a missing or blank value still reports '... is missing', and any other non-string reports its type instead of having .trim() called on it. The cap comparison runs only on a number. The docblock states that untyped input is reported in errors. The voice-id message is now 'voice id is missing' for every missing case.",
+      "reason": "Defect in the source (P02-D09): a non-string voiceId or model, or a null request, threw a TypeError instead of returning { ok: false, errors }, which broke the result contract and lost the errors already collected."
+    },
+    {
+      "id": "M-02-27",
+      "file": "src/images/requestValidation.ts",
+      "type": "rename",
+      "description": "The request field for the parent item's id is now collectionId (with a field doc comment), and its error now reads 'unsafe collection id'.",
+      "reason": "Disclosure: the field and message names described the source domain. Behaviour change: callers pass the parent id as collectionId."
+    },
+    {
+      "id": "M-02-28",
+      "file": "src/images/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "validateImageRequest reads the request as unknown. A request that is not an object is rejected. model is checked with stringFieldError; resolution and aspectRatio must be strings ('resolution must be a string (got ...)', 'aspect ratio must be a string (got ...)') before the allow-list lookup, the format regex and split. The cap comparison runs only on a number.",
+      "reason": "Defect in the source (P02-D10): a non-string model threw a TypeError from .trim(), and an aspectRatio such as ['16:9'] passed the coercing regex test and then threw from .split(), instead of returning { ok: false, errors }."
+    },
+    {
+      "id": "M-02-29",
+      "file": "src/llm/requestValidation.ts",
+      "type": "defect-fix",
+      "description": "validateLiveRequest reads the request as unknown. A request that is not an object is rejected. promptId, promptVersion and model are checked with stringFieldError; promptHash must be a string before the SHA-256 regex test; temperature and maxOutputTokens must be numbers before they are range-checked or interpolated into a message; stage is checked with a type guard, and a non-string stage is reported by its type. Messages for string and numeric inputs that were already rejected are unchanged.",
+      "reason": "Defect in the source (P02-D11): a non-string promptId, promptVersion or model threw a TypeError from .trim(), a symbol temperature, budget or stage threw while the error message was built, and a promptHash that is an array or object whose string form is a valid hash passed the coercing regex test (fail-open)."
+    },
+    {
+      "id": "M-02-30",
+      "file": "src/audio/sanitize.ts",
+      "type": "api-change",
+      "description": "createSafeResolve (and so safeResolve) returns null unless baseDir is absolute under the bound path flavour; for win32 the base must also start with a drive root or a complete UNC server-and-share root (device paths included). PathApi now includes isAbsolute. The createSafeResolve and safeResolve docblocks were corrected: the earlier claim of identical behaviour on every host held only for absolute bases.",
+      "reason": "A relative base ('.', ' ', 'out'), a drive-relative base ('C:') or a win32 base without a drive or complete UNC root was resolved against the process working directory or current drive, even with path.posix or path.win32 injected. Fail-closed hardening found after extraction; containment was never escaped. Behaviour change: callers must pass an absolute base."
+    },
+    {
+      "id": "M-02-31",
+      "file": "test/adapted/audioIds.test.ts",
+      "type": "rename",
+      "description": "Synthetic ids renamed to neutral values ('speech-001', 'collection-001') and the parent-id request field renamed to collectionId to follow M-02-25.",
+      "reason": "Disclosure: the ids and field name described the source domain."
+    },
+    {
+      "id": "M-02-32",
+      "file": "test/adapted/audioIds.test.ts",
+      "type": "test-adaptation",
+      "description": "The safeResolve base '/base' is now path.resolve('/base'), which is '/base' on posix and the same directory on the current drive on Windows.",
+      "reason": "M-02-30 rejects a drive-less base on win32, so the literal '/base' no longer passes on a Windows host. The assertions are unchanged."
+    },
+    {
+      "id": "M-02-33",
+      "file": "test/adapted/imageRequestAndBytes.test.ts",
+      "type": "rename",
+      "description": "Synthetic ids renamed to neutral values ('image-001', 'collection-001') and the parent-id request field renamed to collectionId to follow M-02-27.",
+      "reason": "Disclosure: the ids and field name described the source domain."
+    },
+    {
+      "id": "M-02-34",
+      "file": "src/audio/sanitize.ts",
+      "type": "comment-edit",
+      "description": "createSafeResolve's doc comment states that the lexical guarantee holds only for the operating system whose rules the injected flavour implements, and that real filesystem paths should use safeResolve (the host flavour). The comments on the rooted-base check and on createSafeResolve also list the Windows device-namespace prefixes that the check accepts.",
+      "reason": "Accuracy: a posix-bound resolver accepts a part containing backslashes, which Windows would treat as separators. The rooted-base check also accepts device-namespace bases."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P02-D01",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/audio/sanitize.ts"
+      ],
+      "description": "safeResolve rejected every child of a base that is a filesystem root (posix '/', a drive root, a UNC share root) because it appended a separator to a path that already ends with one. Fails closed, but unusable for root bases.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/sanitize.test.ts"
+    },
+    {
+      "id": "P02-D02",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/audio/sanitize.ts"
+      ],
+      "description": "The sanitized suggestion did not collapse '..', so checkAssetId('a..b').sanitized was 'a..b', which checkAssetId rejects.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/sanitize.test.ts"
+    },
+    {
+      "id": "P02-D03",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/audio/sanitize.ts"
+      ],
+      "description": "checkAssetId accepted Windows reserved device names, trailing dots and ids differing only in case. Not shown to be reachable through the source's own callers; hardened here as defence in depth.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/sanitize.test.ts"
+    },
+    {
+      "id": "P02-D04",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/audio/requestValidation.ts"
+      ],
+      "description": "An unvalidated policyMaxInputChars of NaN let text of any length through.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D05",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/images/requestValidation.ts"
+      ],
+      "description": "An unvalidated policyMaxPromptChars of NaN let a prompt of any length through.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D06",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/llm/requestValidation.ts"
+      ],
+      "description": "An unvalidated policyMaxOutputTokens of NaN let any output budget through.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D07",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/llm/requestValidation.ts"
+      ],
+      "description": "Gated stages were rejected only when approvalSatisfied === false; omitting the optional flag let a gated request through.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D08",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/images/imageValidation.ts"
+      ],
+      "description": "Options were not validated: NaN minBytes skipped the size check, a NaN, zero or one-sided expected dimension skipped the aspect check, and aspectTolerance = Infinity made `Math.abs(got - want) / want <= tol` always true, so any aspect ratio passed. A NaN or negative tolerance is now also rejected with an explicit reason instead of an aspect mismatch.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/imageValidation.test.ts"
+    },
+    {
+      "id": "P02-D09",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/audio/requestValidation.ts"
+      ],
+      "description": "validateAudioRequest called .trim() on voiceId and model without a type check and read fields of a null request, so untyped input threw a TypeError instead of returning { ok: false, errors }.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D10",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/images/requestValidation.ts"
+      ],
+      "description": "validateImageRequest called .trim() on model and .split() on aspectRatio without a type check; an array such as ['16:9'] passed the coercing regex test and then threw a TypeError instead of returning { ok: false, errors }.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    },
+    {
+      "id": "P02-D11",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/llm/requestValidation.ts"
+      ],
+      "description": "validateLiveRequest called .trim() on promptId, promptVersion and model without a type check, and threw while building a message for a symbol temperature, budget or stage. A promptHash that is an array or object whose string form is a valid hash passed the coercing regex test.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/requestValidation.test.ts"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "Outside the scope of this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "Production configuration or identifiers."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Proprietary business logic."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 3,
+      "reason": "Depends on excluded modules."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Proprietary business logic. Replaced by synthetic local types (M-02-14)."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the generic validation was taken; the domain-specific constants are proprietary business logic."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 3,
+      "reason": "Proprietary content, research data or fixtures."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "Not needed by this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the adapted lines were taken; the remainder depends on excluded modules."
+    }
+  ]
+}

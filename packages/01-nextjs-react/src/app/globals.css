@@ -1,0 +1,75 @@
+/* @provenance sanitised-adaptation */
+/* @origin company-website */
+/* @changes M-01-22 */
+
+@import "tailwindcss";
+
+/* ─── Dark mode via .dark class (next-themes) ─────────────────────── */
+@variant dark (&:where(.dark, .dark *));
+
+/* ─── Custom font utilities ───────────────────────────────────────── */
+/* System font stacks only: no web-font download at build or run time. */
+@utility font-display {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ─── Theme tokens ────────────────────────────────────────────────── */
+/* Stock Tailwind colours are used; only the default sans stack is set. */
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ─── Base ─────────────────────────────────────────────────────────── */
+:root {
+  --color-bg-dark-base: #171717;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #F1F5F9;
+  color: #111827;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+.dark body {
+  background-color: var(--color-bg-dark-base);
+  color: #E5E7EB;
+}
+
+/* ─── Scroll offset for sticky nav ────────────────────────────────── */
+:target {
+  scroll-margin-top: 4.5rem;
+}
+
+/* ─── Selection ────────────────────────────────────────────────────── */
+::selection {
+  background-color: #334155;
+  color: #ffffff;
+}
+
+.dark ::selection {
+  background-color: #CBD5E1;
+  color: #020617;
+}
+
+/* ─── Focus visible ────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid #334155;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #CBD5E1;
+}

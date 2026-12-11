@@ -1,0 +1,40 @@
+{
+  "_comment": "Explicit allowlist for scripts/scan-secrets.mjs. Each entry must be a public, non-identifying value. Review every addition.",
+  "hosts": [
+    "example.com",
+    "example.org",
+    "example.net",
+    "example.test",
+    "example",
+    "test",
+    "invalid",
+    "localhost",
+    "127.0.0.1",
+    "[::1]",
+    "calendly.com",
+    "api.anthropic.com",
+    "docs.anthropic.com",
+    "www.w3.org",
+    "github.com",
+    "feathericons.com",
+    "nextjs.org",
+    "react.dev",
+    "eslint.org",
+    "www.rfc-editor.org",
+    "datatracker.ietf.org",
+    "opensource.org",
+    "developer.mozilla.org",
+    "html.spec.whatwg.org",
+    "url.spec.whatwg.org",
+    "registry.npmjs.org"
+  ],
+  "uuids": [
+    "00000000-0000-0000-0000-000000000000",
+    "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+    "6ba7b811-9dad-11d1-80b4-00c04fd430c8",
+    "6ba7b812-9dad-11d1-80b4-00c04fd430c8",
+    "6ba7b814-9dad-11d1-80b4-00c04fd430c8",
+    "2ed6657d-e927-568b-95e1-2665a8aea6a2"
+  ],
+  "emailDomains": ["example.com", "example.org", "example.net", "example.test"]
+}

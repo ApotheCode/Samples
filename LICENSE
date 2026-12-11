@@ -1,0 +1,64 @@
+ApotheCode Engineering Samples Licence, version 1.0 (11 December 2026)
+
+Copyright (c) 2026 ApotheCode Pty Ltd. All rights reserved.
+
+This repository contains software and documentation owned by ApotheCode Pty Ltd
+("ApotheCode"). In this licence, "the Materials" means everything in this
+repository except the third-party material described in clause 4. The
+Materials are published so that people can inspect them and evaluate the
+engineering they demonstrate. They are not open-source software.
+
+1. Permission. Subject to these terms, any person may, free of charge:
+   (a) view, download and clone this repository;
+   (b) install its dependencies, and build, run and test the code on systems
+       they control, including making local changes, for inspection and
+       reasonable technical evaluation; and
+   (c) quote brief excerpts, with attribution to ApotheCode, for review,
+       commentary or discussion.
+
+2. Restrictions. Except as permitted in clause 1 or clause 3, or with
+   ApotheCode's prior written permission, a person must not:
+   (a) use the Materials, or any substantial part of them, in another work,
+       product or service, whether commercial or not;
+   (b) distribute, publish, sublicense, sell or otherwise make available
+       copies of the Materials or of works derived from them;
+   (c) use the Materials to train or fine-tune machine-learning models; or
+   (d) remove or alter, in any copy they share, this licence, a copyright
+       notice, or a provenance header (the "@provenance", "@origin" and
+       "@changes" comment lines at the top of a file).
+
+3. Hosting platforms. This licence does not limit any right that the terms of
+   service of a platform hosting this repository grant to the platform's
+   operator, its affiliates or its users (for example, viewing and forking a
+   public repository on GitHub). Exercising those rights is not a breach of
+   clause 2. Those rights are governed by the platform's terms and do not
+   extend the permissions in clause 1 to any use outside the platform.
+
+4. Third-party material. Third-party material identified in
+   THIRD_PARTY_NOTICES.md, and the npm dependencies that the code installs,
+   are licensed under their own terms. Nothing in this licence limits those
+   terms.
+
+5. No warranty. To the maximum extent permitted by law, the Materials are
+   provided "as is", without warranty of any kind, express or implied,
+   including warranties of merchantability, fitness for a particular purpose
+   and non-infringement. To the maximum extent permitted by law, ApotheCode
+   is not liable for any claim, loss or damage arising out of or in
+   connection with the Materials or their use. Nothing in this licence
+   excludes, restricts or modifies any right or remedy, including under the
+   Australian Consumer Law, that cannot lawfully be excluded, restricted or
+   modified.
+
+6. Termination. The permissions in clause 1 end automatically for a person
+   who breaches these terms. Clauses 2, 3, 4, 5, 7 and 8 continue to apply after
+   termination.
+
+7. Versions. Each commit of this repository is licensed under the LICENSE
+   file contained in that commit. ApotheCode may publish later versions of
+   this licence with later commits.
+
+8. Governing law. This licence is governed by the laws of Western Australia,
+   Australia. The courts of Western Australia have non-exclusive
+   jurisdiction over any dispute about it.
+
+To request permission for any other use, open an issue in this repository.

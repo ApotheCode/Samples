@@ -1,0 +1,16 @@
+{
+  "name": "@portfolio/reliable-api-integration",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reliable API integration: retry, backoff, timeouts, cancellation, error classification and rate limiting.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.106.0"
+  }
+}

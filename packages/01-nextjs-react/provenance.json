@@ -1,0 +1,515 @@
+{
+  "package": "@portfolio/nextjs-react",
+  "files": [
+    {
+      "path": "src/lib/utils.ts",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "src/components/ui/Container.tsx",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "src/components/ui/SectionHeading.tsx",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "src/components/layout/ThemeProvider.tsx",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "src/components/layout/ThemeToggle.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-01",
+        "M-01-26"
+      ]
+    },
+    {
+      "path": "src/components/ui/Button.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-02",
+        "M-01-03"
+      ]
+    },
+    {
+      "path": "src/components/layout/Navbar.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-04",
+        "M-01-05",
+        "M-01-06",
+        "M-01-23"
+      ]
+    },
+    {
+      "path": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-07",
+        "M-01-08",
+        "M-01-09",
+        "M-01-10",
+        "M-01-11",
+        "M-01-12"
+      ]
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-19",
+        "M-01-20",
+        "M-01-21"
+      ]
+    },
+    {
+      "path": "src/app/book/page.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-13",
+        "M-01-14"
+      ]
+    },
+    {
+      "path": "src/app/thank-you/page.tsx",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-15",
+        "M-01-16"
+      ]
+    },
+    {
+      "path": "src/lib/bookingDetails.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-16",
+        "M-01-17",
+        "M-01-18",
+        "M-01-25",
+        "M-01-28"
+      ]
+    },
+    {
+      "path": "src/app/globals.css",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-22"
+      ]
+    },
+    {
+      "path": "tsconfig.json",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "company-website"
+      ],
+      "modifications": [
+        "M-01-24",
+        "M-01-27"
+      ]
+    },
+    {
+      "path": "next.config.ts",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "postcss.config.mjs",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "eslint.config.mjs",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "company-website"
+      ]
+    },
+    {
+      "path": "src/content/demo.ts",
+      "classification": "new"
+    },
+    {
+      "path": "src/lib/bookingUrl.ts",
+      "classification": "new"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "vitest.config.ts",
+      "classification": "new"
+    },
+    {
+      "path": "package.json",
+      "classification": "new"
+    },
+    {
+      "path": ".env.example",
+      "classification": "new"
+    },
+    {
+      "path": "test/setup.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/Button.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "test/ThemeToggle.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "test/Navbar.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "test/CalendlyInlineEmbed.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "test/bookingDetails.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/bookingUrl.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/pages.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "README.md",
+      "classification": "new"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "classification": "new"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-01-01",
+      "file": "src/components/layout/ThemeToggle.tsx",
+      "type": "comment-edit",
+      "description": "Added an explanatory comment and a single-line `eslint-disable-next-line react-hooks/set-state-in-effect` directive (with reason) above the original `useEffect(() => setMounted(true), [])`. No logic change.",
+      "reason": "eslint-plugin-react-hooks 7.1.1 reports set-state-in-effect on the documented next-themes mount-guard pattern. The one extra render after mount is the intent of the guard, so the suppression is narrowly scoped to that line."
+    },
+    {
+      "id": "M-01-02",
+      "file": "src/components/ui/Button.tsx",
+      "type": "defect-fix",
+      "description": "Rest props are now spread before the computed attributes. target defaults to _blank only for external hrefs and a caller-supplied target is respected; whenever the final target is _blank (compared ASCII case-insensitively, as HTML matches the keyword), the caller's rel tokens are merged with noopener and noreferrer (new mergeRel helper) instead of being replaced.",
+      "reason": "Fixes P01-D03: in the source, {...props} was spread after the computed target/rel, so passing rel (e.g. rel=\"nofollow\") on an external link dropped noopener/noreferrer while target stayed _blank."
+    },
+    {
+      "id": "M-01-03",
+      "file": "src/components/ui/Button.tsx",
+      "type": "api-change",
+      "description": "isExternal also treats protocol-relative URLs ('//host/path') as external. isExternal and mergeRel are exported so they can be unit-tested.",
+      "reason": "A protocol-relative href leaves the site but was previously rendered without target/rel."
+    },
+    {
+      "id": "M-01-04",
+      "file": "src/components/layout/Navbar.tsx",
+      "type": "decoupling",
+      "description": "Replaced the import from the source site's content module with the synthetic src/content/demo.ts (NAV_ITEMS, DEMO_SITE, CTA). Removed the brand-mark logo component and the ui barrel import that re-exported it. ThemeToggle is imported directly.",
+      "reason": "The content module holds production identifiers and marketing copy; the logo is a brand asset."
+    },
+    {
+      "id": "M-01-05",
+      "file": "src/components/layout/Navbar.tsx",
+      "type": "defect-fix",
+      "description": "The scrolled flag is read with useSyncExternalStore (subscribe to passive scroll events, client snapshot window.scrollY > 20, server snapshot false) instead of useState(false) plus a listener-only effect.",
+      "reason": "Fixes P01-D02: the source never read window.scrollY on mount, so a page restored or anchored mid-scroll kept a transparent header until the next scroll event. useSyncExternalStore reads the position on mount/hydration without a set-state-in-effect."
+    },
+    {
+      "id": "M-01-06",
+      "file": "src/components/layout/Navbar.tsx",
+      "type": "sanitisation",
+      "description": "Wordmark link changed from '/#top' to '/' with a generic aria-label built from DEMO_SITE.name; brand name and CTA label/href come from the demo config.",
+      "reason": "'/#top' pointed at an id in an excluded marketing section and would target nothing in the demo; brand strings and CTA copy were production content."
+    },
+    {
+      "id": "M-01-07",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "defect-fix",
+      "description": "The interval now only applies a pure updater (prev => Math.max(prev - 1, 0)). A separate effect navigates when booked && countdown === 0. All navigation goes through navigateOnce, which cancels the timer and uses a ref so at most one router.push is ever issued.",
+      "reason": "Fixes P01-D01: the source called cancelTimer() and router.push() inside the setCountdown updater; React StrictMode double-invokes updaters, so the final tick navigated twice (reproduced: 2 calls)."
+    },
+    {
+      "id": "M-01-08",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "api-change",
+      "description": "Added redirectTo (default '/thank-you') and homeHref (default '/') props, replacing the hard-coded routes in the navigation helpers and banner links.",
+      "reason": "Decouples the component from the host application's routes."
+    },
+    {
+      "id": "M-01-09",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "api-change",
+      "description": "Added exported CALENDLY_ORIGIN constant and isCalendlyScheduledEvent(data: unknown) type guard, which replaces the inline `typeof e.data` / `e.data.event` checks. The guard also rejects arrays and a non-object payload field. The exact origin comparison is unchanged.",
+      "reason": "Narrows the untrusted MessageEvent.data (typed any) through a typed, unit-tested predicate."
+    },
+    {
+      "id": "M-01-10",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "rename",
+      "description": "Prop minHeight renamed to height.",
+      "reason": "The value sets a fixed CSS height, not a minimum."
+    },
+    {
+      "id": "M-01-11",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "sanitisation",
+      "description": "Rewrote the header and prop doc comments neutrally (and corrected the button label they cite); replaced the business-specific banner text with 'Booking confirmed'.",
+      "reason": "Removes business-specific copy; comments describe engineering only."
+    },
+    {
+      "id": "M-01-12",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "decoupling",
+      "description": "initWidget became a useCallback keyed on url and runs from its own effect; the message listener has a separate mount-only effect. The `eslint-disable-next-line react-hooks/exhaustive-deps` suppression was removed.",
+      "reason": "Separates widget initialisation from message subscription so both effects declare complete dependencies. The initialized ref still prevents a second initialisation (including under StrictMode)."
+    },
+    {
+      "id": "M-01-13",
+      "file": "src/app/book/page.tsx",
+      "type": "sanitisation",
+      "description": "Removed the legal-name/domain footer line, the business description and marketing copy; page metadata and text are neutral; eyebrow uses DEMO_SITE.name.",
+      "reason": "Production identifiers and business copy."
+    },
+    {
+      "id": "M-01-14",
+      "file": "src/app/book/page.tsx",
+      "type": "api-change",
+      "description": "The booking URL comes from process.env.NEXT_PUBLIC_CALENDLY_URL, validated by validateBookingUrl (https, host exactly calendly.com, no non-default port, no non-empty username or password, non-root path; the returned normalised URL never carries a port or credentials). When missing or invalid the page renders an explanatory notice instead of the embed; there is no fallback URL. Passes height instead of minHeight.",
+      "reason": "The source imported a production booking URL from its content module."
+    },
+    {
+      "id": "M-01-15",
+      "file": "src/app/thank-you/page.tsx",
+      "type": "sanitisation",
+      "description": "Removed the hard-coded business email link, brand strings, legal-name/domain footer and business metadata; eyebrow uses DEMO_SITE.name; business-specific labels and copy made neutral ('Event', 'Booking confirmed.', 'Back to home').",
+      "reason": "Production identifiers and business copy."
+    },
+    {
+      "id": "M-01-16",
+      "file": "src/app/thank-you/page.tsx, src/lib/bookingDetails.ts",
+      "type": "decoupling",
+      "description": "Moved PARAM_KEYS, the inner get() (now readParam), and formatDateTime into the pure module src/lib/bookingDetails.ts, plus readBookingDetails (aggregates the fields and hasDetails) and firstName (splits on any whitespace instead of a single space). The page keeps the async Server Component with Promise-typed searchParams and renders from readBookingDetails.",
+      "reason": "Makes the parameter normalisation and formatting unit-testable without rendering the page."
+    },
+    {
+      "id": "M-01-17",
+      "file": "src/lib/bookingDetails.ts",
+      "type": "sanitisation",
+      "description": "Display time zone changed from a business-location zone to the constant DEFAULT_TIME_ZONE = 'UTC' and the locale to DEFAULT_LOCALE = 'en-US'; both can be overridden through an options argument. Example values in the parameter documentation were neutralised.",
+      "reason": "The original zone, locale and example values were deployment-specific. A fixed display zone makes output independent of the host's time zone only for timestamps that carry an explicit offset; M-01-25 rejects all other input."
+    },
+    {
+      "id": "M-01-18",
+      "file": "src/lib/bookingDetails.ts",
+      "type": "api-change",
+      "description": "Hardening: readParam rejects values longer than MAX_PARAM_LENGTH (200) after trimming; the email parameter must also match a simple shape check (readEmailParam).",
+      "reason": "The page renders untrusted query text; a length cap and an email shape check limit content spoofing."
+    },
+    {
+      "id": "M-01-19",
+      "file": "src/app/layout.tsx",
+      "type": "sanitisation",
+      "description": "Removed the analytics script and its comment, the production metadata (metadataBase, keywords, authors, creator, openGraph, twitter), the regional locale and lang values (now lang=\"en\"), the site content import and the site footer. Metadata now uses DEMO_SITE with robots noindex.",
+      "reason": "Production identifiers, analytics configuration and location signals."
+    },
+    {
+      "id": "M-01-20",
+      "file": "src/app/layout.tsx",
+      "type": "decoupling",
+      "description": "Removed next/font/google and the font CSS variables; fonts come from system font stacks in globals.css.",
+      "reason": "Keeps `next build` hermetic: no font download at build time."
+    },
+    {
+      "id": "M-01-21",
+      "file": "src/app/layout.tsx",
+      "type": "api-change",
+      "description": "Added a visually hidden, focus-revealed 'Skip to main content' link targeting the existing <main id=\"main-content\" tabIndex={-1}>; children typed with an imported ReactNode instead of the global React namespace.",
+      "reason": "The source had a skip-link target but no skip link."
+    },
+    {
+      "id": "M-01-22",
+      "file": "src/app/globals.css",
+      "type": "sanitisation",
+      "description": "Removed the brand accent colour overrides and the slate/gray hex re-declarations (stock Tailwind v4 colours apply, which differ slightly from the hex values); font variables replaced by system font stacks; selection and focus colours changed to neutral slate hex values.",
+      "reason": "Brand palette and web-font dependency removed; neutral palette for the demo."
+    },
+    {
+      "id": "M-01-23",
+      "file": "src/components/layout/Navbar.tsx",
+      "type": "api-change",
+      "description": "Internal links (wordmark, nav items, CTA, mobile menu) use next/link instead of <a>.",
+      "reason": "Client-side navigation; @next/next/no-html-link-for-pages rejects a plain <a href=\"/\"> once the wordmark targets an existing route."
+    },
+    {
+      "id": "M-01-24",
+      "file": "tsconfig.json",
+      "type": "decoupling",
+      "description": "Extends ../../tsconfig.base.json (adds noUncheckedIndexedAccess, verbatimModuleSyntax and related strict flags); target ES2022; allowJs false; types ['node']. The Next plugin, @/* path alias and include patterns are kept, so test files and vitest.config.ts are type-checked.",
+      "reason": "Aligns with the workspace TypeScript baseline."
+    },
+    {
+      "id": "M-01-25",
+      "file": "src/lib/bookingDetails.ts",
+      "type": "api-change",
+      "description": "formatDateTime only parses an ISO 8601 date-time with an explicit 'Z' or ±hh:mm offset (ISO_WITH_OFFSET); offset-less, date-only and non-ISO strings return null instead of being handed to the lenient Date parser.",
+      "reason": "new Date() reads offset-less or non-ISO strings in the host's local time zone and accepts junk such as '12', so the formatted output depended on the server's zone and some invalid input was rendered as a date."
+    },
+    {
+      "id": "M-01-26",
+      "file": "src/components/layout/ThemeToggle.tsx",
+      "type": "comment-edit",
+      "description": "Added a one-line comment after the provenance header attributing the sun and moon icon geometry to Feather Icons (MIT) and pointing to THIRD_PARTY_NOTICES.md. No logic change.",
+      "reason": "Licence attribution for third-party material at the point of use."
+    },
+    {
+      "id": "M-01-27",
+      "file": "tsconfig.json",
+      "type": "comment-edit",
+      "description": "Added a one-line comment at the top attributing the file's origin to the create-next-app template (MIT, Vercel, Inc.) and pointing to THIRD_PARTY_NOTICES.md. No configuration change.",
+      "reason": "Licence attribution for template-derived material at the point of use. The verbatim template files carry their attribution in THIRD_PARTY_NOTICES.md and the README instead, so that they stay byte-identical to the source."
+    },
+    {
+      "id": "M-01-28",
+      "file": "src/lib/bookingDetails.ts",
+      "type": "defect-fix",
+      "description": "formatDateTime checks the date and time fields before formatting. It rejects values the Date parser would roll over to a different instant (a day outside the month, hour 24) and checks the month, minute and second ranges. It also returns null when the parser yields an invalid date (for example an offset of +24:00).",
+      "reason": "P01-D04: the confirmation page displayed a different date from the one supplied."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P01-D01",
+      "origin": "company-website",
+      "files": [
+        "src/components/ui/CalendlyInlineEmbed.tsx"
+      ],
+      "description": "Impure setCountdown updater: it cleared the interval and called router.push('/thank-you'). Under React StrictMode (development) the updater is double-invoked, so the final tick navigated twice. Fixed by M-01-07.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/CalendlyInlineEmbed.test.tsx"
+    },
+    {
+      "id": "P01-D02",
+      "origin": "company-website",
+      "files": [
+        "src/components/layout/Navbar.tsx"
+      ],
+      "description": "The scrolled state started false and was only updated by later scroll events, so a page already scrolled on mount showed a transparent fixed header. Fixed by M-01-05.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/Navbar.test.tsx"
+    },
+    {
+      "id": "P01-D03",
+      "origin": "company-website",
+      "files": [
+        "src/components/ui/Button.tsx"
+      ],
+      "description": "The original component spread the computed target/rel before {...props}. Because {...props} came last, a caller-supplied rel on an external link removed noopener/noreferrer while target=_blank remained, and target=_blank on an internal link got no rel. Treated as a defect because the component's purpose is to guarantee safe external links. Fixed by M-01-02.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/Button.test.tsx"
+    },
+    {
+      "id": "P01-D04",
+      "origin": "company-website",
+      "files": [
+        "src/app/thank-you/page.tsx",
+        "src/lib/bookingDetails.ts"
+      ],
+      "description": "formatDateTime passed the raw value to new Date(), which rolls impossible calendar dates over (for example 30 February becomes 2 March), so the confirmation page could show a date different from the one supplied.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/bookingDetails.test.ts"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "company-website",
+      "count": 14,
+      "reason": "Marketing, brand or legal content."
+    },
+    {
+      "origin": "company-website",
+      "count": 3,
+      "reason": "Depends on excluded modules."
+    },
+    {
+      "origin": "company-website",
+      "count": 3,
+      "reason": "Personal or business information."
+    },
+    {
+      "origin": "company-website",
+      "count": 2,
+      "reason": "Production configuration or identifiers."
+    },
+    {
+      "origin": "company-website",
+      "count": 7,
+      "reason": "Template boilerplate or unused asset."
+    },
+    {
+      "origin": "company-website",
+      "count": 1,
+      "reason": "Outside the scope of this example."
+    },
+    {
+      "origin": "company-website",
+      "count": 5,
+      "reason": "Not needed by this example."
+    }
+  ]
+}

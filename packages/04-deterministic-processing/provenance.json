@@ -1,0 +1,554 @@
+{
+  "package": "@portfolio/deterministic-processing",
+  "files": [
+    {
+      "path": "src/order.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-04-01",
+        "M-04-02",
+        "M-04-35",
+        "M-04-41"
+      ]
+    },
+    {
+      "path": "src/hash.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine",
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-04-03",
+        "M-04-04",
+        "M-04-29"
+      ]
+    },
+    {
+      "path": "src/canonical.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-04-05",
+        "M-04-06",
+        "M-04-07",
+        "M-04-08",
+        "M-04-09",
+        "M-04-10",
+        "M-04-30",
+        "M-04-33",
+        "M-04-34",
+        "M-04-40"
+      ]
+    },
+    {
+      "path": "src/ids.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-04-11",
+        "M-04-12",
+        "M-04-13",
+        "M-04-14",
+        "M-04-15",
+        "M-04-16",
+        "M-04-17",
+        "M-04-31"
+      ]
+    },
+    {
+      "path": "src/canonicalUrl.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-04-18",
+        "M-04-19",
+        "M-04-20",
+        "M-04-21",
+        "M-04-22",
+        "M-04-23",
+        "M-04-32",
+        "M-04-36",
+        "M-04-37"
+      ]
+    },
+    {
+      "path": "src/index.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/canonical.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-04-24",
+        "M-04-25",
+        "M-04-38"
+      ]
+    },
+    {
+      "path": "test/order.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-04-26"
+      ]
+    },
+    {
+      "path": "test/canonicalUrl.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-04-27",
+        "M-04-28",
+        "M-04-39"
+      ]
+    },
+    {
+      "path": "test/ids.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/index.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "package.json",
+      "classification": "new"
+    },
+    {
+      "path": "tsconfig.json",
+      "classification": "new"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "classification": "new"
+    },
+    {
+      "path": "vitest.config.ts",
+      "classification": "new"
+    },
+    {
+      "path": "README.md",
+      "classification": "new"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-04-01",
+      "file": "src/order.ts",
+      "type": "comment-edit",
+      "description": "Rewrote the module comment: removed references to other modules of the source repository, and added the RFC 8785 key-order rationale and the exact condition (astral vs U+E000-U+FFFF) under which code-unit and code-point order differ.",
+      "reason": "Disclosure: comments must describe the engineering only."
+    },
+    {
+      "id": "M-04-02",
+      "file": "src/order.ts",
+      "type": "api-change",
+      "description": "Removed the historical alias byCodepoint (an identical reference to byCodeUnit).",
+      "reason": "The alias name suggests code-point order, which the function does not implement; no existing call sites need it here."
+    },
+    {
+      "id": "M-04-03",
+      "file": "src/hash.ts",
+      "type": "sanitisation",
+      "description": "Kept only sha256(string). Removed a header with internal references and the four other exports, which this package does not use.",
+      "reason": "Disclosure, and scope: only sha256 is needed by this package."
+    },
+    {
+      "id": "M-04-04",
+      "file": "src/hash.ts",
+      "type": "decoupling",
+      "description": "Merged the second source's sha256Text (identical behaviour: hex SHA-256 of UTF-8 input) into this sha256, and documented that UTF-8 encoding maps lone surrogates to U+FFFD.",
+      "reason": "One hashing helper for the whole package instead of two copies."
+    },
+    {
+      "id": "M-04-05",
+      "file": "src/canonical.ts",
+      "type": "sanitisation",
+      "description": "Kept HASH_ALGORITHM, HashAlgorithm, canonicalize and hashCanonical. Removed the other exports (two version constants, a type and two functions), and replaced the module docblock with a generic description of canonical JSON for content hashing.",
+      "reason": "Proprietary business logic."
+    },
+    {
+      "id": "M-04-06",
+      "file": "src/canonical.ts",
+      "type": "defect-fix",
+      "description": "Added cycle detection with an ancestor set: an object is added when serialisation enters it and removed when it exits, so a circular reference throws TypeError('canonicalize: circular reference at <path>') while shared acyclic references (DAGs) are still accepted. Previously a cycle recursed until RangeError (stack overflow).",
+      "reason": "Defect P04-D01."
+    },
+    {
+      "id": "M-04-07",
+      "file": "src/canonical.ts",
+      "type": "defect-fix",
+      "description": "Aligned the value model with JSON.stringify: toJSON(key) is honoured (Date becomes its ISO string), boxed Number/String/Boolean/BigInt are unwrapped (recognised by internal slot via node:util types.is*Object, as JSON.stringify does, so boxed primitives from another realm are unwrapped and an ordinary object inheriting from Number.prototype serialises as an object), function- and symbol-valued object properties are omitted (previously emitted as null), and arrays are iterated by index so holes become null (previously emitted as empty slots, e.g. '[1,,3]').",
+      "reason": "Defect P04-D02: in-memory and JSON round-tripped values hashed differently, and all Dates hashed identically."
+    },
+    {
+      "id": "M-04-08",
+      "file": "src/canonical.ts",
+      "type": "api-change",
+      "description": "BigInt now throws TypeError (previously serialised as a JSON string, so 1n and '1' collided). A top-level undefined, function or symbol now throws TypeError (previously returned 'null', so hashCanonical(undefined) equalled hashCanonical(null)). A JSON.rawJSON value, including one returned by a toJSON method (the BigInt.prototype.toJSON recipe), throws TypeError: JSON.stringify would emit its caller-chosen source text ('1.0', '1e2'), which is not canonical, and serialising it as an ordinary object would collide with the plain object {rawJSON: ...}.",
+      "reason": "Defect P04-D02 follow-up: BigInt and top-level undefined/function/symbol are inputs for which JSON.stringify throws or produces no text; rejecting them and raw JSON fragments keeps the round-trip contract exact and removes silent collisions."
+    },
+    {
+      "id": "M-04-09",
+      "file": "src/canonical.ts",
+      "type": "decoupling",
+      "description": "Imports sha256 from ./hash and sorts keys with the explicit byCodeUnit comparator from ./order instead of the default Array.prototype.sort. The resulting order is the same (default sort is also UTF-16 code-unit order for strings).",
+      "reason": "Object-key order and the exported comparator share one implementation, so they cannot diverge; changing byCodeUnit would change canonical key order and every existing hash."
+    },
+    {
+      "id": "M-04-10",
+      "file": "src/canonical.ts",
+      "type": "comment-edit",
+      "description": "Replaced the 'Total - never throws' and 'mirrors JSON.stringify' doc claims with the exact contract, scoped to plain data (no JSON.rawJSON values; toJSON methods and getters that are pure, because they may run in a different order): the round-trip equivalence, each value-model rule, the TypeError cases, propagation of toJSON/getter errors unchanged (not necessarily TypeError), and possible RangeError on extreme depth.",
+      "reason": "Defects P04-D01 and P04-D02: the original contract was false for cycles and for several non-JSON shapes."
+    },
+    {
+      "id": "M-04-11",
+      "file": "src/ids.ts",
+      "type": "sanitisation",
+      "description": "Removed the production namespace UUID constant. uuidV5's namespace parameter is now required (it previously defaulted to that constant). Added the RFC 9562 standard DNS and URL namespaces as exported constants.",
+      "reason": "The constant is a production identifier; callers must choose their namespace explicitly."
+    },
+    {
+      "id": "M-04-12",
+      "file": "src/ids.ts",
+      "type": "sanitisation",
+      "description": "Removed domain-specific identifier functions.",
+      "reason": "Proprietary business logic."
+    },
+    {
+      "id": "M-04-13",
+      "file": "src/ids.ts",
+      "type": "decoupling",
+      "description": "Replaced the private stableValue helper and the JSON.stringify-based stableJson with a stableJson that delegates to canonicalize (src/canonical.ts). Behaviour changes: toJSON is honoured (Date no longer becomes {}), cycles throw TypeError instead of overflowing the stack, a top-level undefined, function or symbol now throws TypeError (the source returned undefined), JSON.rawJSON values throw TypeError, and integer-like keys are ordered by code unit ('10' before '2', as RFC 8785 requires) instead of numerically. Unchanged: BigInt already threw TypeError in the source (JSON.stringify rejects it) and still does, now with a message that names the path; function/symbol properties and array holes follow JSON.stringify as before.",
+      "reason": "Defect P04-D03; one canonicaliser instead of two divergent ones."
+    },
+    {
+      "id": "M-04-14",
+      "file": "src/ids.ts",
+      "type": "api-change",
+      "description": "Namespace validation now requires the canonical 8-4-4-4-12 hex form and throws TypeError. Previously any string that became 32 hex digits after removing every '-' was accepted, and the error type was Error.",
+      "reason": "Stricter input validation for a public API."
+    },
+    {
+      "id": "M-04-15",
+      "file": "src/ids.ts",
+      "type": "decoupling",
+      "description": "Removed sha256Text; normalizedTextHash now uses sha256 from ./hash (identical output).",
+      "reason": "Single hashing helper (see M-04-04)."
+    },
+    {
+      "id": "M-04-16",
+      "file": "src/ids.ts",
+      "type": "sanitisation",
+      "description": "Replaced the non-null-asserted byte indexing (hash[6]!, hash[8]!) with Buffer readUInt8/writeUInt8. Output bytes are identical.",
+      "reason": "Compliance with the strict type-checked lint configuration without disabling rules."
+    },
+    {
+      "id": "M-04-17",
+      "file": "src/ids.ts",
+      "type": "comment-edit",
+      "description": "Added doc comments: RFC references, SHA-1 as identifier not security digest, NFKC normalisation being lossy, and the stableJson contract.",
+      "reason": "Documentation must state actual behaviour."
+    },
+    {
+      "id": "M-04-18",
+      "file": "src/canonicalUrl.ts",
+      "type": "sanitisation",
+      "description": "Replaced the module header and the function comment: removed references to other projects and to internal planning.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-04-19",
+      "file": "src/canonicalUrl.ts",
+      "type": "defect-fix",
+      "description": "URLs with userinfo (user, password or both) are rejected with UrlPolicyError code USERINFO_NOT_ALLOWED; the error message does not contain the URL. Previously credentials passed through into the canonical URL and the describeUrl aliases.",
+      "reason": "Defect P04-D04."
+    },
+    {
+      "id": "M-04-20",
+      "file": "src/canonicalUrl.ts",
+      "type": "api-change",
+      "description": "Added the UrlPolicyError class with codes INVALID_URL, UNSUPPORTED_SCHEME and USERINFO_NOT_ALLOWED. Schemes other than http: and https: are rejected (previously javascript:, data:, file:, ftp: etc. were canonicalised and returned). Malformed input now throws UrlPolicyError INVALID_URL instead of the parser's TypeError, without echoing the input.",
+      "reason": "Defect P04-D04: callers previously had to gate the scheme themselves."
+    },
+    {
+      "id": "M-04-21",
+      "file": "src/canonicalUrl.ts",
+      "type": "api-change",
+      "description": "Added an optional stripTrackingParams option (default false) to canonicalizeUrl and describeUrl, and the exported TRACKING_PARAM_NAMES set. The first source had no tracking-parameter stripping. The name list was reduced, from a tracking-parameter name set in the second source, to unambiguous click identifiers (gclid, fbclid, msclkid, dclid, yclid, mc_cid, mc_eid, _ga, _gl, igshid) plus a utm_ prefix rule. Matching is case-sensitive. The filter is newly written: it works on the serialised query without re-serialising it, so remaining parameters keep their order and spelling, and it drops empty pairs ('&&', '?&', a trailing '&') so a stray '&' cannot leave a bare '?' or produce a different key.",
+      "reason": "Design choice: tracking-parameter stripping is opt-in, narrow and order-preserving, because stripping generic names or reordering parameters can make distinct resources share one key."
+    },
+    {
+      "id": "M-04-22",
+      "file": "src/canonicalUrl.ts",
+      "type": "decoupling",
+      "description": "canonicalUrlHash uses sha256 from ./hash instead of a local createHash call. Output is identical.",
+      "reason": "Single hashing helper."
+    },
+    {
+      "id": "M-04-23",
+      "file": "src/canonicalUrl.ts",
+      "type": "comment-edit",
+      "description": "Documented the behaviour inherited from the WHATWG parser (IDN to punycode, default-port removal, scheme/host lowercasing) and the chosen behaviour for query order (never reordered), trailing-dot hosts (preserved) and the 64-bit hash (de-duplication key only).",
+      "reason": "Documentation must state actual behaviour."
+    },
+    {
+      "id": "M-04-24",
+      "file": "test/canonical.test.ts",
+      "type": "test-adaptation",
+      "description": "Ported the canonicalize/hashCanonical cases of the first source test file and the byCodeUnit key-order case of the second from the source's custom harness to vitest. Dropped the canonicalize(undefined) === 'null' assertion (behaviour changed by M-04-08) and replaced two fixture keys with neutral ones. Because canonicalize now sorts with byCodeUnit itself, the ported comparison against [...keys].sort(byCodeUnit) no longer tests anything independent, so an explicit expected key order was added.",
+      "reason": "Framework change, behaviour change and disclosure."
+    },
+    {
+      "id": "M-04-25",
+      "file": "test/canonical.test.ts",
+      "type": "test-adaptation",
+      "description": "Added new tests not present in the source: astral vs U+FF01 key order, the RFC 8785 key-sort and number examples, integer-like keys, cycles and DAGs, every JSON.stringify value-model rule, cross-realm boxed primitives, an object inheriting from Number.prototype, JSON.rawJSON rejection (direct and via toJSON), toJSON error propagation, BigInt, top-level non-JSON values, Map/Set, lone surrogates, a seeded round-trip property test and a hashCanonical known-answer check.",
+      "reason": "Regression coverage for P04-D01 and P04-D02, and coverage of the astral case where code-unit and code-point order differ."
+    },
+    {
+      "id": "M-04-26",
+      "file": "test/order.test.ts",
+      "type": "test-adaptation",
+      "description": "Ported the source's comparator cases to vitest, without the alias assertion (alias removed by M-04-02). Added new tests: astral ordering, a distinct-but-equivalent string pair, and the locale-collation worked example (skipped when the runtime lacks the locale data).",
+      "reason": "Framework change; coverage of the astral case and of the locale-dependence explained in the README."
+    },
+    {
+      "id": "M-04-27",
+      "file": "test/canonicalUrl.test.ts",
+      "type": "test-adaptation",
+      "description": "Ported every assertion of the source URL test file from the source's console harness to vitest, with the same example.org fixtures. The malformed-input case now asserts the typed UrlPolicyError code.",
+      "reason": "Framework change and API change M-04-20."
+    },
+    {
+      "id": "M-04-28",
+      "file": "test/canonicalUrl.test.ts",
+      "type": "test-adaptation",
+      "description": "Added new tests: rejected schemes (javascript:, data:, file:, ftp:, mailto:, blob:), mixed-case HTTP(S), userinfo rejection and non-echoing messages, default and non-default ports, fragments, query order stability, the opt-in tracking-parameter stripping (including empty pairs), IDN, full-width and trailing-dot hosts. Userinfo, full-width and trailing-dot fixtures are assembled at run time by a helper instead of being written as URL literals, so the repository's credential-URL and host-allowlist scanner does not flag them; the password is a non-secret marker that the tests assert is absent from error messages.",
+      "reason": "Regression coverage for P04-D04, and coverage of the opt-in tracking-parameter stripping (M-04-21) and the behaviours documented in M-04-23."
+    },
+    {
+      "id": "M-04-29",
+      "file": "src/hash.ts",
+      "type": "comment-edit",
+      "description": "Reformatted to the portfolio style: double quotes instead of single quotes. No behaviour change.",
+      "reason": "Consistent formatting across the portfolio; recorded so that every difference from the source blob is explained."
+    },
+    {
+      "id": "M-04-30",
+      "file": "src/canonical.ts",
+      "type": "comment-edit",
+      "description": "Reformatted to the portfolio style: double quotes instead of single quotes; the hash import specifier changed to the package-local './hash' (see M-04-09). No behaviour change beyond the recorded modifications.",
+      "reason": "Consistent formatting across the portfolio; recorded so that every difference from the source blob is explained."
+    },
+    {
+      "id": "M-04-31",
+      "file": "src/ids.ts",
+      "type": "comment-edit",
+      "description": "Import specifier changed from 'crypto' to 'node:crypto' (the same module). No behaviour change.",
+      "reason": "Consistent import style across the portfolio; recorded so that every difference from the source blob is explained."
+    },
+    {
+      "id": "M-04-32",
+      "file": "src/canonicalUrl.ts",
+      "type": "rename",
+      "description": "Renamed the local variable u to url, removed the column-alignment padding in the CanonicalizedUrl type and in describeUrl, moved the trailing field comments of CanonicalizedUrl into doc comments, and passed 'utf8' rather than 'utf-8' via the shared sha256 (same encoding). No behaviour change.",
+      "reason": "Portfolio formatting style and readability; recorded so that every difference from the source blob is explained."
+    },
+    {
+      "id": "M-04-33",
+      "file": "src/canonical.ts",
+      "type": "defect-fix",
+      "description": "toJSON is now also looked up on functions (including classes with a static toJSON), as JSON.stringify does. Previously the lookup covered only objects and BigInt, so a function with toJSON was omitted as a property, became null in an array and threw TypeError at top level, where JSON.stringify serialises the toJSON result.",
+      "reason": "The value-model alignment of M-04-07 missed callable objects, which broke the documented round-trip contract for them."
+    },
+    {
+      "id": "M-04-34",
+      "file": "src/canonical.ts",
+      "type": "comment-edit",
+      "description": "Doc comments: stated that the output is not a conforming RFC 8785 implementation (lone surrogates are accepted and non-finite numbers become null) and equals RFC 8785 output only for I-JSON input with finite numbers; stated that canonicalize's recursion limit is lower than JSON.stringify's (a few thousand levels on a default stack) and that the round-trip contract holds only within that limit; described toJSON on functions (M-04-33).",
+      "reason": "Documentation must state actual behaviour; the previous text implied the same depth limit as JSON.stringify."
+    },
+    {
+      "id": "M-04-35",
+      "file": "src/order.ts",
+      "type": "comment-edit",
+      "description": "Replaced 'breaks RFC 8785 conformance' with a statement that a different comparator would no longer match the RFC 8785 key order. No behaviour change.",
+      "reason": "Only the key order follows RFC 8785; the package does not claim full RFC 8785 conformance."
+    },
+    {
+      "id": "M-04-36",
+      "file": "src/canonicalUrl.ts",
+      "type": "defect-fix",
+      "description": "The UNSUPPORTED_SCHEME message names the scheme only when it is one of ftp:, file:, data:, javascript:, mailto:, blob:, ws: or wss:; any other scheme gets a generic message. Previously the parsed scheme was always echoed, and for scheme-less 'user:pass@host' input the WHATWG parser reads the user name as the scheme, so the message contained the user name.",
+      "reason": "UrlPolicyError messages must not echo input that may carry credentials (M-04-19, M-04-20)."
+    },
+    {
+      "id": "M-04-37",
+      "file": "src/canonicalUrl.ts",
+      "type": "defect-fix",
+      "description": "With stripTrackingParams, a present-but-empty query (a bare '?' in the input, also before a fragment) is now removed, so '/a?', '/a?&' and '/a' give the same key. Previously stripping was skipped when the parsed query was empty, so a bare '?' was kept while '?&' was removed. Without stripping the query text is still never changed.",
+      "reason": "The opt-in stripping documented that no bare '?' is left; that held only for a '?' left behind after removing pairs."
+    },
+    {
+      "id": "M-04-38",
+      "file": "test/canonical.test.ts",
+      "type": "test-adaptation",
+      "description": "Added new tests for toJSON on a function and on a class with a static toJSON, at top level, as a property and in an array, compared with JSON.stringify, and for functions without toJSON.",
+      "reason": "Regression coverage for M-04-33."
+    },
+    {
+      "id": "M-04-39",
+      "file": "test/canonicalUrl.test.ts",
+      "type": "test-adaptation",
+      "description": "Added new tests: scheme-less 'user:pass@host' input is rejected without the user name or password in the message; ws: and wss: are rejected and named; with stripping, a bare '?' (also before a fragment) gives the same key as no query; without stripping, a bare '?' is kept.",
+      "reason": "Regression coverage for M-04-36 and M-04-37."
+    },
+    {
+      "id": "M-04-40",
+      "file": "src/canonical.ts",
+      "type": "comment-edit",
+      "description": "The @throws note states that the top-level check applies after any toJSON call, and that the message names the type before toJSON ran.",
+      "reason": "Accuracy: a top-level value whose toJSON returns undefined, a function or a symbol also throws."
+    },
+    {
+      "id": "M-04-41",
+      "file": "src/order.ts",
+      "type": "comment-edit",
+      "description": "The comparison note is qualified to well-formed strings; strings with lone surrogates can order differently in other cases.",
+      "reason": "Accuracy: canonicalize accepts lone surrogates."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P04-D01",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/canonical.ts"
+      ],
+      "description": "canonicalize had no cycle detection, so cyclic input recursed until RangeError, contradicting its 'Total - never throws' contract. Fixed with an ancestor set (DAGs still accepted) and a TypeError; the contract now states the throwing cases.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonical.test.ts"
+    },
+    {
+      "id": "P04-D02",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/canonical.ts"
+      ],
+      "description": "canonicalize diverged from JSON.stringify: function/symbol properties emitted as null, array holes emitted as empty slots, toJSON ignored (every Date became {}), BigInt stringified. Fixed by following the JSON.stringify value model (boxed primitives recognised by internal slot, toJSON also on functions) and rejecting BigInt, JSON.rawJSON values and top-level non-JSON values with TypeError; the contract is stated for plain data and a seeded round-trip property test pins it.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonical.test.ts"
+    },
+    {
+      "id": "P04-D03",
+      "origin": "research-ingestion",
+      "files": [
+        "src/ids.ts"
+      ],
+      "description": "stableValue/stableJson had no cycle detection (RangeError), discarded toJSON (Date became {}), and ordered integer-like keys numerically rather than by code unit. Fixed by delegating stableJson to the shared canonicalize.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/ids.test.ts"
+    },
+    {
+      "id": "P04-D04",
+      "origin": "research-ingestion",
+      "files": [
+        "src/canonicalUrl.ts"
+      ],
+      "description": "canonicalizeUrl neither rejected nor stripped userinfo, so credentials passed into canonical URLs and aliases; it also accepted any scheme. Fixed by rejecting userinfo and non-http(s) schemes with a typed UrlPolicyError whose message does not echo the URL.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonicalUrl.test.ts"
+    },
+    {
+      "id": "P04-D05",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "src/canonical.ts"
+      ],
+      "description": "Introduced during adaptation: canonicalize looked up toJSON only on objects and BigInt, so a function or class with toJSON was omitted, became null or threw, where JSON.stringify uses the toJSON result.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonical.test.ts"
+    },
+    {
+      "id": "P04-D06",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "src/canonicalUrl.ts"
+      ],
+      "description": "Introduced during adaptation: an UNSUPPORTED_SCHEME message echoed the parsed scheme, which for scheme-less 'user:pass@host' input is the user name.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonicalUrl.test.ts"
+    },
+    {
+      "id": "P04-D07",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "src/canonicalUrl.ts"
+      ],
+      "description": "Introduced during adaptation: with stripping on, a bare '?' in the input was kept while '?&' was removed, so equivalent URLs produced different keys.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/canonicalUrl.test.ts"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the generic canonicaliser was taken; the remainder is proprietary business logic."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only sha256 was taken; the other functions are not needed by this example."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Only the generic helpers were taken; the remainder is production configuration or identifiers and proprietary business logic."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 2,
+      "reason": "Proprietary business logic."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Only the tracking-parameter name list was taken, reduced to its non-generic subset (see M-04-21); the remainder depends on excluded modules."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Outside the scope of this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the generic canonicaliser cases were taken; the remainder tests proprietary business logic."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the comparator and key-order cases were taken; the remainder tests proprietary business logic."
+    }
+  ]
+}

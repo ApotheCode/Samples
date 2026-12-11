@@ -1,0 +1,145 @@
+# ApotheCode Engineering Samples
+
+Each engineering sample here passed an internal review before publication. Each one is working, tested code with documentation covering:
+- the problem;
+- the approach;
+- design decisions and trade-offs;
+- how correctness is checked.
+
+The collection is intended to grow across software engineering, AI engineering, systems engineering, scientific computing, data engineering, simulation and modelling, and reliability and verification. A sample is added only after it passes an internal disclosure, security and licence-compliance review, and owner approval.
+
+## First release: TypeScript
+
+The first four samples are TypeScript npm workspace packages. They share the root tooling and lockfile.
+
+| Sample | Shows | Main techniques |
+| --- | --- | --- |
+| [01-nextjs-react](packages/01-nextjs-react/README.md) | Next.js 16 App Router, React 19, TypeScript, Tailwind v4 | Theming without hydration mismatch, a third-party scheduling widget (cross-origin `postMessage` with origin and shape guards), pure state updaters under StrictMode, async Server Components with `searchParams` sanitising, safe external links, accessible navigation |
+| [02-ai-request-validation](packages/02-ai-request-validation/README.md) | Fail-closed validation of text, speech and image requests to AI providers | Path-safe asset identifiers with lexical containment checks (POSIX and Windows), caps that reject non-finite values, fail-closed handling of untyped or malformed input, validation of untrusted image bytes from providers (PNG IHDR and JPEG marker parsing), seeded fuzz tests |
+| [03-reliable-api-integration](packages/03-reliable-api-integration/README.md) | An Anthropic SDK client that copes with failure | Error classification, exponential backoff (deterministic in the provider, full jitter in the generic retry helper), strict `Retry-After` parsing (RFC 9110), per-attempt timeouts combined with caller cancellation, a per-host rate limiter that keeps spacing under concurrent calls and cooldowns, SDK configuration pinned against ambient environment variables, and integration tests that run the real SDK against a loopback HTTP server |
+| [04-deterministic-processing](packages/04-deterministic-processing/README.md) | Reproducible hashing and identifiers | Canonical JSON (cycle-safe and DAG-tolerant, with RFC 8785 key order), SHA-256 content hashes, RFC 9562 UUIDv5 with known-answer tests, URL canonicalisation that checks the scheme and userinfo |
+
+### Quick start
+
+Requirements:
+- Node.js `^22.22.2 || ^24.15.0 || >=26.0.0`, the test toolchain's engine range. `.npmrc` sets `engine-strict=true`.
+- npm 10.
+
+```sh
+npm ci                # install the exact locked dependency tree
+npm run typecheck     # tsc --noEmit for every package
+npm run lint          # ESLint (typescript-eslint strict-type-checked; eslint-config-next for 01)
+npm test              # Vitest for every package (no network access needed)
+npm run build         # next build for 01 (offline, no external fonts)
+npm run verify        # all of the above, then the secret scan, a register freshness check and the provenance checks
+```
+
+Each sample builds and tests on its own from this repository. Nothing outside it is needed except the npm registry, which `npm ci` uses.
+
+To run the Next.js demo:
+1. Run `npm run dev -w @portfolio/nextjs-react`.
+2. Open `http://localhost:3000`.
+
+The `/book` page shows a configuration notice until `NEXT_PUBLIC_CALENDLY_URL` is set to your own scheduling link. See `packages/01-nextjs-react/.env.example`.
+
+## Where the code comes from
+
+Every source, test and configuration file under `packages/` is classified as one of the following:
+- **extracted-verbatim**: byte-identical to a file in a private ApotheCode production codebase, with only a provenance header added;
+- **sanitised-adaptation**: derived from production code, with every change recorded;
+- **new**: written for this repository, mainly tests, demo pages, configuration and tooling.
+
+| Classification | Files |
+| --- | --- |
+| extracted-verbatim | 8 |
+| sanitised-adaptation | 36 |
+| new | 44 |
+
+Production-derived files name a neutral origin rather than a repository:
+
+| Origin | Description |
+| --- | --- |
+| `company-website` | ApotheCode's production company website (Next.js and TypeScript) |
+| `ai-content-engine` | An ApotheCode AI content-generation engine (TypeScript) |
+| `research-ingestion` | An ApotheCode research data-ingestion pipeline (TypeScript) |
+
+The source repositories are private. The owner retains the exact source references (repository, commit, file path and git blob id) and checks them against the source repositories before each release.
+
+`scripts/verify-provenance.mjs` checks, in every `npm run verify`:
+- that each package's `provenance.json` agrees with the files on disk;
+- that every file header (`@provenance`, `@origin`, `@changes`) agrees with the manifest.
+
+Root documentation and tooling are outside the manifests. They were all written for this repository.
+
+### Authorship and AI assistance
+
+This code was developed with AI assistance, and it is not presented as hand-written.
+- **Source repositories.** Their history credits one human author, the owner.
+- **`ai-content-engine` and `research-ingestion`.** Every commit that touched a file used here carries a `Co-Authored-By: Claude` trailer. That code is owner-directed, AI-assisted work.
+- **`company-website`.** The commit record shows no AI co-author for the source files used here. This repository makes no claim either way about the original source.
+- **Adaptation work.** Every modification recorded in the manifests (sanitisation, decoupling, defect fixes, refactors and test adaptations) was made with Claude Code, an AI coding assistant, at the owner's direction. This includes the files derived from `company-website`.
+- **Files classified `new`.** Tests, demo pages, tooling and documentation were written for this repository by Claude Code at the owner's direction.
+- **Reviews.** The reviews described in [docs/SECURITY_IP_REVIEW.md](docs/SECURITY_IP_REVIEW.md) were carried out by Claude Code agents, followed by owner review and approval.
+
+No original git history is included. See [docs/PROVENANCE_CONVENTIONS.md](docs/PROVENANCE_CONVENTIONS.md).
+
+### Defects found while preparing the samples
+
+Preparing the samples recorded 44 defects and limitations: 40 in production-derived code and 4 introduced and then corrected during adaptation. They are recorded in [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md).
+
+| Group | Count | Status in the manifests |
+| --- | --- | --- |
+| Fixed, each with a regression test confirmed to fail when its fix is reverted. Four of these were introduced and then corrected during adaptation: P03-D22 and P04-D05 to P04-D07. | 38 | `fixed-in-portfolio` |
+| Comment corrections with no regression test: P03-D01 and P03-D02 | 2 | `fixed-in-portfolio` |
+| Documented known limitations: P03-D13 to P03-D16 | 4 | `documented-only` |
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/PROVENANCE_MANIFEST.md](docs/PROVENANCE_MANIFEST.md) | Every file, with its classification, origin and modifications |
+| [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md) | Every modification, and every defect found and how it was handled |
+| [docs/EXCLUDED_FILES.md](docs/EXCLUDED_FILES.md) | Source material assessed and excluded, counted by origin and reason |
+| [docs/SECURITY_IP_REVIEW.md](docs/SECURITY_IP_REVIEW.md) | Security, disclosure, copyright and licensing review |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Build, test, lint, scan and provenance results for this release |
+| [docs/PROVENANCE_CONVENTIONS.md](docs/PROVENANCE_CONVENTIONS.md) | Classification rules, manifest format and authorship |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party material and dependency licences |
+
+The three registers are generated from the `provenance.json` files by `node scripts/build-registers.mjs`. Its `--check` option fails when a register is out of date.
+
+## Repository layout
+
+```
+├── LICENSE                     evaluation licence (copyright retained)
+├── README.md
+├── THIRD_PARTY_NOTICES.md
+├── package.json                npm workspaces and root scripts
+├── package-lock.json
+├── tsconfig.base.json          shared strict compiler options
+├── eslint.config.base.mjs      shared ESLint config for packages 02-04
+├── docs/                       provenance, registers, review and verification
+├── scripts/
+│   ├── scan-secrets.mjs        credential and disclosure scanner
+│   ├── scan-allowlist.json
+│   ├── provenance-origins.json neutral origin descriptors
+│   ├── verify-provenance.mjs   checks manifests and file headers
+│   └── build-registers.mjs     generates the docs/ registers from the manifests
+└── packages/
+    ├── 01-nextjs-react/                 src/app, src/components, src/lib, test/
+    ├── 02-ai-request-validation/        src/{audio,images,llm}, test/
+    ├── 03-reliable-api-integration/     src/, test/ (unit and loopback integration)
+    └── 04-deterministic-processing/     src/, test/
+```
+
+## Licence
+
+Copyright © 2026 ApotheCode Pty Ltd. All rights reserved.
+
+The code is published so that it can be read and evaluated. It is not open source.
+- [LICENSE](LICENSE) permits inspection and reasonable technical evaluation, including running the code on systems they control.
+- It permits brief quotation with attribution.
+- It does not permit reuse in other work, redistribution, or use to train machine-learning models. Rights that the hosting platform's terms grant are not affected; see the licence.
+
+Third-party material keeps its own licence; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+This repository does not accept outside contributions. To ask about other uses, open an issue.

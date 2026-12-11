@@ -1,0 +1,13 @@
+{
+  "name": "@portfolio/deterministic-processing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic data processing: canonical JSON, content hashing, stable ordering, URL canonicalisation and name-based UUIDs.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  }
+}

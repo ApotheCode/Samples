@@ -1,0 +1,719 @@
+{
+  "package": "@portfolio/reliable-api-integration",
+  "files": [
+    {
+      "path": "src/async.ts",
+      "classification": "extracted-verbatim",
+      "origins": [
+        "ai-content-engine"
+      ]
+    },
+    {
+      "path": "src/errors.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-01",
+        "M-03-02",
+        "M-03-04",
+        "M-03-05"
+      ]
+    },
+    {
+      "path": "src/types.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-03"
+      ]
+    },
+    {
+      "path": "src/rateLimiter.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-10",
+        "M-03-11",
+        "M-03-55",
+        "M-03-56"
+      ]
+    },
+    {
+      "path": "src/retry.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-03-20",
+        "M-03-21",
+        "M-03-22",
+        "M-03-23",
+        "M-03-24",
+        "M-03-25",
+        "M-03-26",
+        "M-03-57"
+      ]
+    },
+    {
+      "path": "src/claudeProvider.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-30",
+        "M-03-31",
+        "M-03-32",
+        "M-03-33",
+        "M-03-34",
+        "M-03-35",
+        "M-03-36",
+        "M-03-37",
+        "M-03-38",
+        "M-03-39",
+        "M-03-40",
+        "M-03-41",
+        "M-03-58",
+        "M-03-59",
+        "M-03-60"
+      ]
+    },
+    {
+      "path": "src/index.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/claudeProvider.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-50",
+        "M-03-51",
+        "M-03-61"
+      ]
+    },
+    {
+      "path": "test/errors.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-52"
+      ]
+    },
+    {
+      "path": "test/rateLimiter.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-03-53",
+        "M-03-62"
+      ]
+    },
+    {
+      "path": "test/retry.test.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "research-ingestion"
+      ],
+      "modifications": [
+        "M-03-54",
+        "M-03-63"
+      ]
+    },
+    {
+      "path": "test/async.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/integration.sdk.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/sdkClientWiring.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "package.json",
+      "classification": "new"
+    },
+    {
+      "path": "tsconfig.json",
+      "classification": "new"
+    },
+    {
+      "path": "vitest.config.ts",
+      "classification": "new"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "classification": "new"
+    },
+    {
+      "path": "README.md",
+      "classification": "new"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-03-01",
+      "file": "src/errors.ts",
+      "type": "api-change",
+      "description": "Type annotation only: the internal cast in classifyError is widened to include null and undefined. Runtime behaviour and the exported API are unchanged.",
+      "reason": "The source cast declared a non-nullable object, so the existing null-safe optional chains were reported as unnecessary by the strict type-checked lint rules; the optional chains are needed because classifyError accepts unknown."
+    },
+    {
+      "id": "M-03-02",
+      "file": "src/errors.ts",
+      "type": "defect-fix",
+      "description": "classifyError also inspects up to three levels of the error `cause` chain for the network-failure pattern, after the existing top-level message check.",
+      "reason": "With SDK retries disabled, the SDK reports a refused or dropped connection as APIConnectionError(\"Connection error.\") whose cause is the fetch TypeError(\"fetch failed\"). The source matched only the top-level message and classified it as non-retriable \"unknown\", so the provider never retried a real connection failure (P03-D08)."
+    },
+    {
+      "id": "M-03-03",
+      "file": "src/types.ts",
+      "type": "decoupling",
+      "description": "Inlined only the contracts the text provider uses: ProviderHealth, TextRequest (without the unused params field), TextResponse, and TextProvider (with the members of an excluded base interface folded in and a project enum replaced by the literal \"text\"). The class-based logger is replaced by a two-method Logger interface (info, warn) and a no-op silentLogger(). Header comments rewritten neutrally.",
+      "reason": "The source types module imported a project-specific enum, and the header comments of both source files described project-specific plans and records. Only the minimal contract is needed."
+    },
+    {
+      "id": "M-03-04",
+      "file": "src/errors.ts",
+      "type": "comment-edit",
+      "description": "The module comment now says the kind-based classification keeps \"calling code\" decoupled from any one provider's error taxonomy, instead of naming the source application.",
+      "reason": "Disclosure: comments describe the engineering only."
+    },
+    {
+      "id": "M-03-05",
+      "file": "src/errors.ts",
+      "type": "defect-fix",
+      "description": "classifyError maps an error without an HTTP status whose message, or an error in its cause chain, matches /timed? ?out|ETIMEDOUT/i to a retriable \"timeout\". This check runs after the status checks and before the network check. The cause-chain helper is generalised from network messages to any pattern.",
+      "reason": "With SDK retries disabled, the SDK reports a connect timeout or its own request timeout as APIConnectionTimeoutError(\"Request timed out.\") with no cause and no status. The previous classification returned non-retriable \"unknown\", so a connection timeout was never retried (P03-D09)."
+    },
+    {
+      "id": "M-03-10",
+      "file": "src/rateLimiter.ts",
+      "type": "comment-edit",
+      "description": "Rewrote the module header and the shouldRetry and makeHostRateLimiter comments to describe the engineering only; replaced hostname examples with example.org; removed references to another project, internal conventions and upstream provider names. The HostRateLimiter comment now says that the caller's HTTP layer should pass every response to noteResponse, and that nothing in this package calls it, instead of referring to a transport that is not carried.",
+      "reason": "Disclosure: the comments named another repository and path, internal conventions and third-party services."
+    },
+    {
+      "id": "M-03-11",
+      "file": "src/rateLimiter.ts",
+      "type": "defect-fix",
+      "description": "parseRetryAfterMs returns MAX_RETRY_AFTER_MS when an all-digit delta-seconds value overflows Number to Infinity, instead of null.",
+      "reason": "A digit string longer than about 308 characters was treated as \"no header\", so a 429 got the 5 s default cooldown rather than the 60 s clamp (P03-D07)."
+    },
+    {
+      "id": "M-03-20",
+      "file": "src/retry.ts",
+      "type": "decoupling",
+      "description": "Removed the import of a policy error class from an excluded module. Added a local HttpStatusError class carrying a typed numeric status.",
+      "reason": "A generic retry helper should not depend on excluded modules."
+    },
+    {
+      "id": "M-03-21",
+      "file": "src/retry.ts",
+      "type": "api-change",
+      "description": "isTransient reads HttpStatusError.status (and rejects non-integer statuses) instead of matching /returned HTTP (\\d{3})/ against the message of the source's policy error.",
+      "reason": "The message regex coupled classification to one fetcher's message format (for example \"5030\" was read as 503)."
+    },
+    {
+      "id": "M-03-22",
+      "file": "src/retry.ts",
+      "type": "defect-fix",
+      "description": "isTransient returns false for an error whose name is AbortError, before the network-message regex is applied.",
+      "reason": "The regex matched \"aborted\", so a deliberate AbortController.abort() (\"This operation was aborted\") was retried as a network hiccup (P03-D03)."
+    },
+    {
+      "id": "M-03-23",
+      "file": "src/retry.ts",
+      "type": "comment-edit",
+      "description": "Rewrote the header: it now lists 408 alongside 429, 5xx and network errors (matching the code), states that Retry-After is used only through the caller-supplied retryAfterMs hook and is clamped to policy.maxDelayMs, and drops internal phase history and configuration names. The withRetry validation comment is rephrased in the present tense.",
+      "reason": "The source comment said retry covered \"429, 5xx, network errors\" while the code also retried 408 (P03-D01), and said Retry-After \"is honoured\" although it is only used via an optional hook and is clamped to the policy ceiling (P03-D02)."
+    },
+    {
+      "id": "M-03-24",
+      "file": "src/retry.ts",
+      "type": "rename",
+      "description": "The source module is carried as retry.ts.",
+      "reason": "Only the retry half of the module is carried, so the name describes what remains."
+    },
+    {
+      "id": "M-03-25",
+      "file": "src/retry.ts",
+      "type": "sanitisation",
+      "description": "Removed HostRateLimiter (with effectiveDelayMs, pendingWaitMs and lastSeen), HARD_MIN_DELAY_MS, MAX_RETRY_AFTER_MS and parseRetryAfter. Kept Sleeper, realSleep, RetryPolicy, DEFAULT_RETRY, isTransient, backoffDelayMs, RetryOutcome and withRetry.",
+      "reason": "These overlap src/rateLimiter.ts, whose limiter reserves slots for concurrent callers and whose Retry-After parser rejects \"-5\"; see the exclusions."
+    },
+    {
+      "id": "M-03-26",
+      "file": "src/retry.ts",
+      "type": "defect-fix",
+      "description": "isTransient no longer treats the bare word \"aborted\" in an error message as a network failure. It also treats an Error whose code is ECONNRESET, ETIMEDOUT, ENOTFOUND, EAI_AGAIN or ECONNREFUSED as transient. The header comment states both rules.",
+      "reason": "The AbortError-name guard (M-03-22) did not cover an abort reported as a plain Error, such as the Error(\"aborted\") that delay() in src/async.ts rejects with when the caller's signal fires, so withRetry retried a cancelled call (P03-D12). The code check keeps Node.js's Error(\"aborted\") with code ECONNRESET (a peer reset mid-response) transient."
+    },
+    {
+      "id": "M-03-30",
+      "file": "src/claudeProvider.ts",
+      "type": "decoupling",
+      "description": "Removed the dependency on an excluded configuration module. apiKey, model, timeoutMs, maxRetries (and the other settings) are taken from the constructor only; there is no ANTHROPIC_API_KEY fallback and no .env loading.",
+      "reason": "The environment fallback made the no-key tests depend on suite order and on whether a .env file existed (P03-D04), and the constructor threw on a malformed timeout environment variable (P03-D05)."
+    },
+    {
+      "id": "M-03-31",
+      "file": "src/claudeProvider.ts",
+      "type": "decoupling",
+      "description": "Imports retargeted to the package-local ./types, ./errors, ./async and ./rateLimiter modules.",
+      "reason": "The source imported project modules that are not carried."
+    },
+    {
+      "id": "M-03-32",
+      "file": "src/claudeProvider.ts",
+      "type": "comment-edit",
+      "description": "Removed the comment naming two other repositories and their local paths, and the model id in the temperature comment; updated the feature list to match the new configuration and retry behaviour.",
+      "reason": "Disclosure, and documentation accuracy."
+    },
+    {
+      "id": "M-03-33",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "model is a required constructor option (no built-in default model id). temperature has no default and is sent only when configured or passed per request; the adaptive \"temperature deprecated\" retry applies only when temperature was sent.",
+      "reason": "Avoids carrying a production model choice, and avoids sending a sampling parameter that some current models reject."
+    },
+    {
+      "id": "M-03-34",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "Replaced the any-typed SDK client and file-wide eslint-disable with a typed MessagesClient interface; the lazily imported SDK client is wrapped in a typed adapter. Two small behaviour changes came with the typing: isTemperatureDeprecated reads the error message only when it is a string (the source converted any non-null message to text with String()), and loadSdk returns the module's default export only (the source fell back to the module namespace when there was no default export).",
+      "reason": "Type safety."
+    },
+    {
+      "id": "M-03-35",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "Added a baseURL option that is passed to the SDK constructor (SDK retries remain disabled with maxRetries: 0). See M-03-40 for how the SDK options are pinned.",
+      "reason": "Allows a gateway, and lets the integration test point the real SDK at a local server."
+    },
+    {
+      "id": "M-03-36",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "Added injectable sleep (backoff sleeper, default: the abortable delay) and now (clock) seams; attempt timing uses now().",
+      "reason": "Deterministic tests of backoff durations without real waiting."
+    },
+    {
+      "id": "M-03-37",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "The response text is the concatenation of every text block; non-text blocks (thinking, tool_use) are skipped. A response with no text remains an \"empty text response\" error.",
+      "reason": "The source read only content[0], so a valid response whose first block was not text was rejected as empty (P03-D06)."
+    },
+    {
+      "id": "M-03-38",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "On a retriable failure carrying a Retry-After header (SDK Headers or a plain record), the backoff is max(exponential backoff, parseRetryAfterMs(header)), so the server value can lengthen but never shorten the wait and is clamped to 60 s.",
+      "reason": "The source ignored Retry-After on 429 and 529 responses."
+    },
+    {
+      "id": "M-03-39",
+      "file": "src/claudeProvider.ts",
+      "type": "api-change",
+      "description": "The constructor validates injected values (non-empty model; integer maxTokens >= 1, timeoutMs >= 1, maxRetries >= 0, baseDelayMs >= 0) and throws TypeError/RangeError for caller errors. An empty-string apiKey is treated as absent, so isAvailable() and generate() agree.",
+      "reason": "Fail fast on programming errors rather than at the first request; the source reported an empty key as available but then failed with no_api_key."
+    },
+    {
+      "id": "M-03-40",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "The SDK client is built from a new exported sdkClientOptions(apiKey, baseURL) helper, which sets apiKey, authToken: null, webhookKey: null, maxRetries: 0, and baseURL to the injected value or DEFAULT_BASE_URL (https://api.anthropic.com). An empty baseURL counts as absent. See M-03-58 and M-03-59 for the header and log-level options added later.",
+      "reason": "The SDK constructor defaults baseURL from ANTHROPIC_BASE_URL and authToken from ANTHROPIC_AUTH_TOKEN. An ambient ANTHROPIC_BASE_URL could send the injected key to another host, and an ambient ANTHROPIC_AUTH_TOKEN added an Authorization: Bearer header. This contradicted the documented claim that every setting is injected (P03-D10). The source constructed the client the same way."
+    },
+    {
+      "id": "M-03-41",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "The constructor also enforces upper bounds: timeoutMs and baseDelayMs at most MAX_TIMER_MS (2147483647), and maxRetries at most MAX_RETRIES_LIMIT (100). The exponential backoff is capped at MAX_TIMER_MS. The constants are exported.",
+      "reason": "A Node.js timer longer than 2^31-1 ms fires after 1 ms (or, from 2^32 ms, AbortSignal.timeout throws a raw RangeError). An oversized timeoutMs made every attempt time out at once, and an oversized backoff retried after 1 ms (P03-D11)."
+    },
+    {
+      "id": "M-03-50",
+      "file": "test/claudeProvider.test.ts",
+      "type": "test-adaptation",
+      "description": "Translated the transport suite and the no-key test from a second source suite from the project harness to vitest. The placeholder key is replaced with \"test-key-not-a-secret\", the example model id is \"example-model\", the clientFactory returns a typed fake client, and the no-key tests no longer manipulate ANTHROPIC_API_KEY to defeat an environment fallback.",
+      "reason": "Hermetic, order-independent tests with no key-shaped strings."
+    },
+    {
+      "id": "M-03-51",
+      "file": "test/claudeProvider.test.ts",
+      "type": "test-adaptation",
+      "description": "Added tests not present in the source: cancellation during backoff, 529 overloaded, exhausting the retry budget with asserted backoff durations, Retry-After raising (and not shortening) the backoff and its 60 s clamp, non-text first content block and multi-block concatenation, no environment reads during construction, constructor validation (including the upper bounds), the backoff cap, retry of the SDK connection-timeout error, the pinned SDK client options under ambient ANTHROPIC_* variables, temperature omission, and attempt logging.",
+      "reason": "Coverage gaps, and regression tests for the fixed defects."
+    },
+    {
+      "id": "M-03-52",
+      "file": "test/errors.test.ts",
+      "type": "test-adaptation",
+      "description": "Translated the classifyError test to vitest and added tests not present in the source: 529, 408/409, flag precedence, LlmError passthrough, null/primitive inputs, the SDK connection error with a network cause, a connection error with no network cause (stays unknown), the SDK user-abort error (not retriable), the SDK connection-timeout error and a timeout in the cause chain (retriable timeout), and an HTTP status outranking timeout wording (504, 408). Test names cite the neutral defect ids.",
+      "reason": "Pins documented behaviour and the P03-D08 and P03-D09 fixes."
+    },
+    {
+      "id": "M-03-53",
+      "file": "test/rateLimiter.test.ts",
+      "type": "test-adaptation",
+      "description": "Translated the fixed instant NOW_ISO/NOW_MS, the fake clock and the rate limiter, shouldRetry and parseRetryAfterMs tests to vitest. Upstream service hostnames are replaced with *.example.org, the wording about another project is removed, and the suite header is rewritten. Added tests not present in the source: concurrent acquire() (including an overlapping-sleep clock that asserts issue times), 'honours a cooldown that lands while a caller is already sleeping', an IPv6 bracket test, the P03-D07 regression tests (including '9'.repeat(309) and the noteResponse cooldown), 529 in the shouldRetry list, and parseRetryAfterMs('1e3') returning null.",
+      "reason": "Disclosure, and missing concurrency coverage."
+    },
+    {
+      "id": "M-03-54",
+      "file": "test/retry.test.ts",
+      "type": "test-adaptation",
+      "description": "Translated the generic parts of the source retry test suite (isTransient, backoffDelayMs, withRetry) to vitest. Fixtures built on the source's policy error class are replaced by HttpStatusError; the message-regex quirk tests are replaced by typed-status tests; tests of the source's policy error codes and of the excluded limiter and parseRetryAfter are dropped; two stale comments that contradicted their assertions are corrected. Added or changed relative to the source: 529 in the transient-status list; maxAttempts -1, 1.5 and NaN alongside 0 in the invalid-budget test; an AbortError test; 'The operation was aborted' as a plain Error moved from the transient list to the non-transient list, with Error('aborted') and a withRetry test whose fn rejects from an aborted delay() (P03-D12); and error-code tests (Error('aborted') with code ECONNRESET is transient).",
+      "reason": "Match the adapted module and keep comments truthful."
+    },
+    {
+      "id": "M-03-55",
+      "file": "src/rateLimiter.ts",
+      "type": "defect-fix",
+      "description": "acquire() includes a cooldown in force in the slot it reserves, and a caller whose reserved slot falls inside a cooldown that arrives while it sleeps reserves a new slot behind the cooldown and behind every slot already reserved. The step that moved only the current caller to the cooldown's end, and pushed the next reservation out from there, is removed. The makeHostRateLimiter comment describes the re-reservation.",
+      "reason": "Every queued caller whose slot was earlier than the cooldown's end waited until exactly that end, so concurrent callers fired together when the cooldown ended (P03-D17)."
+    },
+    {
+      "id": "M-03-56",
+      "file": "src/rateLimiter.ts",
+      "type": "defect-fix",
+      "description": "parseRetryAfterMs matches the date form against the three RFC 9110 HTTP-date grammars (IMF-fixdate, RFC 850 and asctime), checks that the fields name a real UTC instant, and returns null for anything else. Date.parse is no longer used. The comments describe the exact-match rule.",
+      "reason": "The letters-required guard still let Date.parse read junk such as \"retry 5\", or a valid date followed by other text, as a past date, so the header was reported as 0 (\"go now\") instead of null and a 429 got no cooldown (P03-D20)."
+    },
+    {
+      "id": "M-03-57",
+      "file": "src/retry.ts",
+      "type": "defect-fix",
+      "description": "Added the exported MAX_DELAY_MS (2^31-1). backoffDelayMs and withRetry throw a RangeError unless policy.baseDelayMs and policy.maxDelayMs are integers in [0, MAX_DELAY_MS]. backoffDelayMs returns 0 for a zero base instead of computing 0 * 2^(attempt-1). withRetry treats a NaN from the retryAfterMs hook as no value, so the backoff applies. The header comment states these rules.",
+      "reason": "Only maxAttempts was validated. A NaN hook value gave an immediate retry and a NaN waitedMs, a zero base gave NaN once 2^(attempt-1) overflowed, and a delay above the timer limit fired after 1 ms (P03-D21)."
+    },
+    {
+      "id": "M-03-58",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "sdkClientOptions also sets defaultHeaders: { 'x-api-key': apiKey, authorization: null }. The header comments say that ANTHROPIC_CUSTOM_HEADERS can no longer replace the key or add an Authorization header, and that it can still add or change other headers.",
+      "reason": "The SDK merges the headers named in ANTHROPIC_CUSTOM_HEADERS into its default headers and applies them after its auth headers, so that variable could replace the injected key and add a bearer token (P03-D18). Explicit default headers take precedence over the variable."
+    },
+    {
+      "id": "M-03-59",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "sdkClientOptions also sets logLevel: 'warn', the SDK's default level. The header comments no longer say that ANTHROPIC_LOG cannot be switched off.",
+      "reason": "With ANTHROPIC_LOG=debug the SDK printed every request body, prompts included, to the console. An explicit logLevel takes precedence over the variable, so the previous comment that it could not be turned off was wrong (P03-D19)."
+    },
+    {
+      "id": "M-03-60",
+      "file": "src/claudeProvider.ts",
+      "type": "defect-fix",
+      "description": "retryAfterHeader matches the Retry-After key of a plain header record in any letter case.",
+      "reason": "HTTP header names are case-insensitive, but the plain-record lookup read only the lower-case key, so a record with \"Retry-After\" was ignored (P03-D22). The real SDK passes a Headers object, which was already case-insensitive."
+    },
+    {
+      "id": "M-03-61",
+      "file": "test/claudeProvider.test.ts",
+      "type": "test-adaptation",
+      "description": "Test names use the neutral defect ids. Added tests not present in the source: the pinned default headers and log level in the sdkClientOptions result, the SDK log level under ANTHROPIC_LOG=debug, and a mixed-case Retry-After key in a plain header record.",
+      "reason": "Regression tests for P03-D19 and P03-D22, and the updated sdkClientOptions contract (P03-D18)."
+    },
+    {
+      "id": "M-03-62",
+      "file": "test/rateLimiter.test.ts",
+      "type": "test-adaptation",
+      "description": "Test names use the neutral defect ids. Added tests not present in the source: an overlapping-sleep fake clock driving 24 concurrent acquire() calls with a 429 cooldown noted before they start and one that lands while they wait, asserting the minimum gap between issue times; the RFC 850 and asctime date forms; junk and malformed dates returning null; and the 5 s fail-closed cooldown for a junk Retry-After.",
+      "reason": "Regression tests for P03-D17 and P03-D20."
+    },
+    {
+      "id": "M-03-63",
+      "file": "test/retry.test.ts",
+      "type": "test-adaptation",
+      "description": "Test names use the neutral defect ids. Added tests not present in the source: an AbortError whose message matches the network pattern and does not say \"aborted\"; a zero base delay at a large attempt number; invalid delay policies in backoffDelayMs and withRetry; and NaN and Infinity values from the retryAfterMs hook.",
+      "reason": "Exercises the AbortError check on its own (P03-D03), and regression tests for P03-D21."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P03-D01",
+      "origin": "research-ingestion",
+      "files": [
+        "src/retry.ts"
+      ],
+      "description": "Documentation correction, no behaviour change: the header comment said retry covered 429, 5xx and network errors, but isTransient also treats 408 as transient. The comment now lists 408. test/retry.test.ts pins the unchanged 408 behaviour; that test passes against the source code too, so it is not a regression test.",
+      "status": "fixed-in-portfolio"
+    },
+    {
+      "id": "P03-D02",
+      "origin": "research-ingestion",
+      "files": [
+        "src/retry.ts"
+      ],
+      "description": "Documentation correction, no behaviour change: the header said Retry-After is honoured, but it is used only through an optional caller hook and is clamped to policy.maxDelayMs. test/retry.test.ts pins the unchanged clamp; that test passes against the source code too, so it is not a regression test.",
+      "status": "fixed-in-portfolio"
+    },
+    {
+      "id": "P03-D03",
+      "origin": "research-ingestion",
+      "files": [
+        "src/retry.ts"
+      ],
+      "description": "isTransient matched \"aborted\" in any Error message, so a caller-initiated AbortError was classified as a transient network failure and retried. Fixed by the AbortError name check (M-03-22); the bare-word part is P03-D12. One test exercises the name check on its own, with an AbortError whose message matches the network pattern and does not say \"aborted\".",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/retry.test.ts"
+    },
+    {
+      "id": "P03-D04",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "The provider fell back to ANTHROPIC_API_KEY via a .env loader, so the no-key tests depended on suite order and on whether a .env file existed.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/claudeProvider.test.ts"
+    },
+    {
+      "id": "P03-D05",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "The constructor read its timeout from an environment variable and threw on a non-integer value.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/claudeProvider.test.ts"
+    },
+    {
+      "id": "P03-D06",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "Only content[0] was read, so a response whose first block was not text (thinking, tool_use) was rejected as an empty text response.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/claudeProvider.test.ts"
+    },
+    {
+      "id": "P03-D07",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/rateLimiter.ts"
+      ],
+      "description": "A delta-seconds Retry-After longer than about 308 digits became Infinity and was treated as absent, giving the 5 s default cooldown instead of the 60 s clamp.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/rateLimiter.test.ts"
+    },
+    {
+      "id": "P03-D08",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/errors.ts"
+      ],
+      "description": "With SDK retries disabled, a connection failure surfaces as the SDK APIConnectionError(\"Connection error.\") with the fetch error as its cause; classifyError matched only the top-level message and returned non-retriable \"unknown\", so the provider did not retry it. The source tests used a plain Error(\"fetch failed\") and did not exercise the real SDK error. Fixed by M-03-02.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/errors.test.ts"
+    },
+    {
+      "id": "P03-D09",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/errors.ts"
+      ],
+      "description": "With SDK retries disabled, a connect timeout or the SDK's own request timeout surfaces as APIConnectionTimeoutError(\"Request timed out.\") with no status and no cause; classifyError returned non-retriable \"unknown\", so the provider never retried it. Fixed by M-03-05.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/errors.test.ts"
+    },
+    {
+      "id": "P03-D10",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "The SDK client was constructed with only apiKey and maxRetries, so the SDK defaulted baseURL from ANTHROPIC_BASE_URL and authToken from ANTHROPIC_AUTH_TOKEN. Fixed by M-03-40. test/integration.sdk.test.ts covers an injected baseURL; test/sdkClientWiring.test.ts covers a provider with no injected baseURL and checks that getClient passes the sdkClientOptions result to the SDK.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/sdkClientWiring.test.ts"
+    },
+    {
+      "id": "P03-D11",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "timeoutMs, baseDelayMs and maxRetries had no upper bound and the exponential backoff was uncapped, so a value above the Node.js timer limit fired after 1 ms or threw a raw RangeError. Fixed by M-03-41.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/claudeProvider.test.ts"
+    },
+    {
+      "id": "P03-D12",
+      "origin": "research-ingestion",
+      "files": [
+        "src/retry.ts"
+      ],
+      "description": "The network regex matched the bare word \"aborted\", so a caller abort reported as a plain Error (for example delay() rejecting with Error(\"aborted\")) was retried. The AbortError name check of P03-D03 did not cover it. Fixed by M-03-26.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/retry.test.ts"
+    },
+    {
+      "id": "P03-D13",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/errors.ts"
+      ],
+      "description": "Known limitation: classifyError treats 408 and 409 as non-retriable bad_request, while isTransient in src/retry.ts treats 408 as transient. Kept as-is and documented in the README; test/errors.test.ts pins the behaviour.",
+      "status": "documented-only"
+    },
+    {
+      "id": "P03-D14",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "Known limitation: the provider's backoff is deterministic exponential with no jitter, so concurrent clients can retry in lock-step. Documented in the README; backoffDelayMs in src/retry.ts shows full jitter.",
+      "status": "documented-only"
+    },
+    {
+      "id": "P03-D15",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "Known limitation: the timeout applies per attempt; there is no overall deadline across retries. Callers can pass an AbortSignal (for example AbortSignal.timeout) for an overall bound. Documented in the README.",
+      "status": "documented-only"
+    },
+    {
+      "id": "P03-D16",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/rateLimiter.ts"
+      ],
+      "description": "Known limitation: acquire() takes no AbortSignal, so a pacing wait cannot be cancelled, and the per-host map is never evicted. Documented in the README.",
+      "status": "documented-only"
+    },
+    {
+      "id": "P03-D17",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/rateLimiter.ts"
+      ],
+      "description": "acquire() moved every queued caller whose reserved slot was earlier than a cooldown's end to exactly that end, so concurrent callers fired together when the cooldown ended: with a cooldown in force, or one that landed while callers were queued, many requests were issued at the same instant. Fixed by M-03-55.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/rateLimiter.test.ts"
+    },
+    {
+      "id": "P03-D18",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "The SDK applies the headers named in ANTHROPIC_CUSTOM_HEADERS after its auth headers, so that variable could replace the injected x-api-key and add an Authorization header. Fixed by M-03-58. The variable can still add or change other headers, which is documented in the README.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/integration.sdk.test.ts"
+    },
+    {
+      "id": "P03-D19",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "The SDK took its log level from ANTHROPIC_LOG, and at the debug level it prints every request body, prompts included, to the console. Fixed by M-03-59, which pins the level to 'warn'.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/integration.sdk.test.ts"
+    },
+    {
+      "id": "P03-D20",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/rateLimiter.ts"
+      ],
+      "description": "parseRetryAfterMs passed any header containing a letter to Date.parse, which reads junk such as \"retry 5\", or a valid date followed by other text, as a past date. The header was then reported as 0 (\"go now\") instead of null, and a 429 with it got no cooldown. Fixed by M-03-56.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/rateLimiter.test.ts"
+    },
+    {
+      "id": "P03-D21",
+      "origin": "research-ingestion",
+      "files": [
+        "src/retry.ts"
+      ],
+      "description": "withRetry validated only maxAttempts. A NaN from the retryAfterMs hook gave an immediate retry and a NaN waitedMs; backoffDelayMs returned NaN for a zero base once 2^(attempt-1) overflowed, a negative value for a negative base, and a value above the Node.js timer limit (which fires after 1 ms) for an oversized maxDelayMs. Fixed by M-03-57.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/retry.test.ts"
+    },
+    {
+      "id": "P03-D22",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "src/claudeProvider.ts"
+      ],
+      "description": "Introduced in this portfolio, not present in the source: the Retry-After lookup on a plain header record was case-sensitive and read only the lower-case key. The real SDK passes a Headers object, which is case-insensitive, so the SDK path was not affected. Fixed by M-03-60.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/claudeProvider.test.ts"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "Outside the scope of this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Production configuration or identifiers."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "Proprietary business logic."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Not needed by this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the logging interface was taken; the remainder is not needed by this example."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only the fake clock and the rate-limiter and Retry-After tests were taken; the remainder depends on excluded modules."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "Only two tests were taken; the remainder depends on excluded modules."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Only the generic retry functions were taken; the remainder is outside the scope of this example."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Depends on excluded modules."
+    },
+    {
+      "origin": "research-ingestion",
+      "count": 1,
+      "reason": "Only the generic retry tests were taken; the remainder depends on excluded modules."
+    }
+  ]
+}
