@@ -1,0 +1,59 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 7,
+  "id": "07-cpp-spherical-lattice-noise",
+  "title": "Seam-free hash-lattice noise on the sphere",
+  "kind": "isolated",
+  "languages": ["C++17", "Python"],
+  "disciplines": ["procedural generation", "numerical methods"],
+  "capabilities": {
+    "algorithm-design": "S",
+    "determinism-and-reproducibility": "S",
+    "numerical-methods": "M",
+    "game-development": "M",
+    "automated-testing": "M"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    { "tool": "cmake", "version": "3.31.4", "probe": ["cmake", "--version"] },
+    { "tool": "visual-studio", "version": "17.14.x", "probe": ["${ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe", "-latest", "-version", "[17.0,18.0)", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "catalog_productDisplayVersion"] },
+    { "tool": "msvc", "version": "19.44.x", "recordFrom": "configure-msvc: 'The CXX compiler identification is MSVC'" },
+    { "tool": "clang-cl", "version": "19.1.7", "probe": ["clang-cl", "--version"], "recordFrom": "configure-clang: 'The CXX compiler identification is Clang'" },
+    {
+      "tool": "python",
+      "version": "3.14.x || 3.12.x",
+      "probe": [
+        ["py", "-3.14", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"],
+        ["py", "-3.12", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"]
+      ],
+      "resolve": "first probe that succeeds; its sys.executable becomes @python"
+    }
+  ],
+  "steps": [
+    { "name": "configure-msvc", "run": ["cmake", "--preset", "msvc"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-msvc", "run": ["cmake", "--build", "--preset", "msvc", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/msvc/tests/Release/lattice_noise_tests.exe", "build/msvc/tests/Release/emit_oracle_outputs.exe"] },
+    { "name": "test-msvc", "run": ["ctest", "--preset", "msvc", "--no-tests=error"], "timeoutSec": 1800, "expectedTests": 11,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "configure-clang", "run": ["cmake", "--preset", "clang-cl"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-clang", "run": ["cmake", "--build", "--preset", "clang-cl", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/clang-cl/tests/Release/lattice_noise_tests.exe", "build/clang-cl/tests/Release/emit_oracle_outputs.exe"] },
+    { "name": "test-clang", "run": ["ctest", "--preset", "clang-cl", "--no-tests=error"], "timeoutSec": 1800, "expectedTests": 11,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "configure-asan", "run": ["cmake", "--preset", "clang-cl-asan"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-asan-ubsan", "run": ["cmake", "--build", "--preset", "clang-cl-asan", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/clang-cl-asan/tests/Release/lattice_noise_tests.exe", "build/clang-cl-asan/tests/Release/emit_oracle_outputs.exe"] },
+    { "name": "test-asan-ubsan", "run": ["ctest", "--preset", "clang-cl-asan", "--no-tests=error", "-V"], "timeoutSec": 3600, "expectedTests": 12,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped", "ERROR: AddressSanitizer", "runtime error:"] },
+    { "name": "emit-oracle-outputs", "run": ["ctest", "--preset", "clang-cl", "--no-tests=error", "-R", "^emit_oracle_outputs$"], "timeoutSec": 300, "expectedTests": 1,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"],
+      "expects": ["build/clang-cl/outputs.json"] },
+    { "name": "oracle-crosscheck", "run": ["@python", "-I", "tests/oracle/lattice_noise_oracle.py", "--check", "build/clang-cl/outputs.json"], "timeoutSec": 900,
+      "marker": "ORACLE-CROSSCHECK-OK" },
+    { "name": "no-engine-includes", "run": ["ctest", "--preset", "clang-cl", "--no-tests=error", "-R", "^no_engine_includes$"], "timeoutSec": 120, "expectedTests": 1,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-08", "LL-09", "LL-14"] }
+}

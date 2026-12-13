@@ -55,10 +55,52 @@ The other six entries cannot fail by design: the 2 comment corrections and the 4
 | `scripts/scan-secrets.mjs` (credential patterns, high-entropy assignments, e-mail addresses, URL hosts and UUIDs not on the allowlist, absolute Windows paths) | Published file tree | Clean |
 | The same scanner with an owner-held denylist: production identifiers, private repository names, pinned commit and blob ids, and source file names. The denylist is kept outside the repository because it is itself sensitive. | Published file tree | Clean |
 
+The table above records the scans of the first published release. Later releases use the extended pipeline described next.
+
+## Verification pipeline for later releases
+
+These tools are in this repository, but no release made with them has been published yet.
+
+- **`npm run verify:all`** (`scripts/verify-all.mjs`) runs every gate:
+  - provenance, registers, the secret scan, the pipeline's own tests and `npm run verify`;
+  - every isolated sample's declared steps, each with a deadline, a progress-based stall rule, process-tree kill and its own completion marker.
+
+  It reports PASS only when everything ran on a clean tree. A sample skipped on a host without a required capability, a filtered run or a dirty tree gives INCOMPLETE, never PASS. The `npm run verify` step runs with `TEMP`, `TMP` and `TMPDIR` pointed into the run's own scratch directory, which is removed at the end.
+- **Platform declarations for npm packages.** An isolated sample declares its platforms in `sample.json`. An npm package declares them in its own `package.json`, under an `apothecode` key:
+
+  ```json
+  "apothecode": { "platforms": ["windows-x64"] }
+  ```
+
+  The values are the same as in `sample.json`: `windows-x64`, `linux-x64` or `any`. A package without the key runs on any platform. npm ignores the key, and it does not appear in `package-lock.json`. An empty list, an unknown value or an unknown key inside `apothecode` is a catalogue error in `verify-provenance`.
+  - On a host the package does not cover, `verify-all` records the package as SKIPPED, with the reason, and the run's verdict is INCOMPLETE, never PASS.
+  - The root `typecheck`, `lint`, `test` and `build` scripts run through `scripts/npm-workspaces.mjs`. It runs the npm script only in the packages whose declaration covers the host, as `npm run <script> --if-present --workspace=<package>...`, and prints a SKIPPED line for each other package. The skipped package's scripts do not run. When no package remains, npm is not started. An invalid declaration fails before any script runs. Packages without the key, including packages 01-04, run exactly as before.
+  - `npm run verify` ends with `scripts/verify-summary.mjs`. It prints one line, for example `VERIFY-SUMMARY: 5 packages; SKIPPED: 08-example (platform not available (needs windows-x64))`, or `SKIPPED: none`, so the skip shows at the end of the run.
+- **`npm run test:pipeline`** runs the tests of the scripts themselves, including planted-secret, planted-identifier and unexpected-file negative controls.
+- **The secret scan** classifies every file. Unknown, binary and denied types fail closed (`docs/BINARY_AND_DATA_POLICY.md`). It covers credentials, hosts and paths in every source language and configuration format the catalogue supports.
+- **Provenance headers** are checked in each language's comment syntax (`scripts/lib/headers.mjs`).
+
 The disclosure reviews were carried out by Claude Code agents, with each finding checked by a second agent, and then by the owner. Each finding was fixed before release, or deferred as a recorded owner or legal-review decision.
+
+## Isolated sample 07 (proposed release; not yet published)
+
+Recorded on 2026-12-13 on Windows 11 (win32-x64) with CMake 3.31.4, Visual Studio 2022 17.14.46 (MSVC 19.44), clang-cl 19.1.7 and Python 3.14.6 and 3.12. `npm run verify:all` ran every static gate and all 12 declared steps of `samples/07-cpp-spherical-lattice-noise` on a clean tree, and reported PASS.
+
+| Check | Result |
+| --- | --- |
+| CTest, MSVC 19.44 Release | 11 of 11 passed |
+| CTest, clang-cl 19.1.7 Release | 11 of 11 passed |
+| CTest, clang-cl 19.1.7 with AddressSanitizer and UndefinedBehaviorSanitizer | 12 of 12 passed. The canary test shows both sanitizers are live; no sanitizer report |
+| SplitMix64 reference vectors (36 outputs from the unmodified public-domain reference implementation) | Equal. Also checked by an independent pure-Python SplitMix64: 0 mismatches |
+| Python differential oracle, run under Python 3.12 and 3.14 against the outputs of all three builds | 48 integer samples equal; 16,524 of 16,524 floating-point values bit-identical (maximum difference 0, tolerance 1e-12). A planted error is detected |
+| Negative controls | Each analytic gate rejects a test-only variant with one design decision removed. The pole-overshoot check rejects the single-precision-pi variant (P07-D04). The generator guard refuses a relative reference path and a wrong hash |
+| `no-engine-includes` | No engine header, type alias or macro in any C or C++ source |
+| Provenance | 27 files (7 sanitised-adaptation, 20 new); 36 modifications; 5 defects and limitations. `verify-provenance` 0 errors; the owner's private check 0 errors |
+
+Floating-point outputs are reproducible per toolchain only; the sample README states this, and pins golden files per toolchain.
 
 ## What this verification does not cover
 
 - Dynamic browser testing beyond jsdom. No end-to-end run of the demo against a real scheduling account was made.
-- Platforms other than win32-x64.
+- Platforms other than win32-x64. Sample 07 declares `windows-x64` only.
 - Legal review of the licence.

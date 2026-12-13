@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | Feather Icons `sun` and `moon` geometry | `packages/01-nextjs-react/src/components/layout/ThemeToggle.tsx` | MIT, Copyright (c) 2013-2023 Cole Bemis. The copyright line was checked against the upstream LICENSE on 2026-12-10. | [packages/01-nextjs-react/THIRD_PARTY_NOTICES.md](packages/01-nextjs-react/THIRD_PARTY_NOTICES.md) |
 | mulberry32 pseudo-random generator (test fixtures only) | `packages/02-ai-request-validation/test/sanitize.test.ts`, `packages/04-deterministic-processing/test/canonical.test.ts` | Public domain (Tommy Ettinger) | Credited inline |
+| SplitMix64 reference output (36 values) and the generator constants | `samples/07-cpp-spherical-lattice-noise/tests/vectors/splitmix64_reference.txt`, `samples/07-cpp-spherical-lattice-noise/src/hash.cpp` | Output produced by compiling Sebastiano Vigna's reference implementation `splitmix64.c`, which its author dedicates to the public domain. The reference source itself is not included | Credited in the sample README |
 | create-next-app template configuration (`eslint.config.mjs`, `next.config.ts`, `postcss.config.mjs`, and the starting point of `tsconfig.json`) | `packages/01-nextjs-react/` | MIT, Copyright (c) 2025 Vercel, Inc. | [packages/01-nextjs-react/THIRD_PARTY_NOTICES.md](packages/01-nextjs-react/THIRD_PARTY_NOTICES.md) |
 
 No other third-party source code is vendored.

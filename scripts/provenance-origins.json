@@ -3,7 +3,8 @@
   "origins": {
     "company-website": "ApotheCode's production company website, a Next.js and TypeScript application (private repository).",
     "ai-content-engine": "An ApotheCode AI content-generation engine written in TypeScript (private repository).",
-    "research-ingestion": "An ApotheCode research data-ingestion pipeline written in TypeScript (private repository)."
+    "research-ingestion": "An ApotheCode research data-ingestion pipeline written in TypeScript (private repository).",
+    "native-simulation-codebase": "An ApotheCode C++ and CUDA codebase (private repository)."
   },
   "defectOrigins": {
     "portfolio-adaptation": "A defect introduced during adaptation for this repository and corrected before release."

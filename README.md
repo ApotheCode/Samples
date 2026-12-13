@@ -27,11 +27,12 @@ Requirements:
 
 ```sh
 npm ci                # install the exact locked dependency tree
-npm run typecheck     # tsc --noEmit for every package
+npm run typecheck     # tsc --noEmit for every package that supports this platform
 npm run lint          # ESLint (typescript-eslint strict-type-checked; eslint-config-next for 01)
 npm test              # Vitest for every package (no network access needed)
 npm run build         # next build for 01 (offline, no external fonts)
-npm run verify        # all of the above, then the secret scan, a register freshness check and the provenance checks
+npm run verify        # all of the above, then the secret scan, a register freshness check, the provenance checks
+                      # and a one-line summary naming any package skipped on this platform
 ```
 
 Each sample builds and tests on its own from this repository. Nothing outside it is needed except the npm registry, which `npm ci` uses.
@@ -42,9 +43,17 @@ To run the Next.js demo:
 
 The `/book` page shows a configuration notice until `NEXT_PUBLIC_CALENDLY_URL` is set to your own scheduling link. See `packages/01-nextjs-react/.env.example`.
 
+## Further languages: isolated samples
+
+Isolated samples live under `samples/`. Each has its own toolchain, build and tests, declared in its `sample.json`, and is not part of the npm workspace. `npm run verify:all` runs every gate and every isolated sample's declared steps (see [docs/VERIFICATION.md](docs/VERIFICATION.md)).
+
+| Sample | Shows | Main techniques |
+| --- | --- | --- |
+| [07-cpp-spherical-lattice-noise](samples/07-cpp-spherical-lattice-noise/README.md) | Seam-free deterministic value noise on the sphere, in standalone C++17 | A 3-D integer hash lattice sampled on the unit sphere instead of a wrapped 2-D torus; analytic gates, each with a negative control that must fail; SplitMix64 reference vectors; per-toolchain goldens; a Python standard-library differential oracle; MSVC, clang-cl and ASan/UBSan builds |
+
 ## Where the code comes from
 
-Every source, test and configuration file under `packages/` is classified as one of the following:
+Every source, test and configuration file under `packages/` and `samples/` is classified as one of the following:
 - **extracted-verbatim**: byte-identical to a file in a private ApotheCode production codebase, with only a provenance header added;
 - **sanitised-adaptation**: derived from production code, with every change recorded;
 - **new**: written for this repository, mainly tests, demo pages, configuration and tooling.
@@ -52,8 +61,8 @@ Every source, test and configuration file under `packages/` is classified as one
 | Classification | Files |
 | --- | --- |
 | extracted-verbatim | 8 |
-| sanitised-adaptation | 36 |
-| new | 44 |
+| sanitised-adaptation | 43 |
+| new | 64 |
 
 Production-derived files name a neutral origin rather than a repository:
 
@@ -62,6 +71,7 @@ Production-derived files name a neutral origin rather than a repository:
 | `company-website` | ApotheCode's production company website (Next.js and TypeScript) |
 | `ai-content-engine` | An ApotheCode AI content-generation engine (TypeScript) |
 | `research-ingestion` | An ApotheCode research data-ingestion pipeline (TypeScript) |
+| `native-simulation-codebase` | An ApotheCode C++ and CUDA codebase |
 
 The source repositories are private. The owner retains the exact source references (repository, commit, file path and git blob id) and checks them against the source repositories before each release.
 
@@ -77,6 +87,7 @@ This code was developed with AI assistance, and it is not presented as hand-writ
 - **Source repositories.** Their history credits one human author, the owner.
 - **`ai-content-engine` and `research-ingestion`.** Every commit that touched a file used here carries a `Co-Authored-By: Claude` trailer. That code is owner-directed, AI-assisted work.
 - **`company-website`.** The commit record shows no AI co-author for the source files used here. This repository makes no claim either way about the original source.
+- **`native-simulation-codebase`.** That code was developed with AI coding assistants at the owner's direction. The per-file proportion is not stated here.
 - **Adaptation work.** Every modification recorded in the manifests (sanitisation, decoupling, defect fixes, refactors and test adaptations) was made with Claude Code, an AI coding assistant, at the owner's direction. This includes the files derived from `company-website`.
 - **Files classified `new`.** Tests, demo pages, tooling and documentation were written for this repository by Claude Code at the owner's direction.
 - **Reviews.** The reviews described in [docs/SECURITY_IP_REVIEW.md](docs/SECURITY_IP_REVIEW.md) were carried out by Claude Code agents, followed by owner review and approval.
@@ -85,13 +96,14 @@ No original git history is included. See [docs/PROVENANCE_CONVENTIONS.md](docs/P
 
 ### Defects found while preparing the samples
 
-Preparing the samples recorded 44 defects and limitations: 40 in production-derived code and 4 introduced and then corrected during adaptation. They are recorded in [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md).
+Preparing the samples recorded 49 defects and limitations: 45 in production-derived code and 4 introduced and then corrected during adaptation. They are recorded in [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md).
 
 | Group | Count | Status in the manifests |
 | --- | --- | --- |
 | Fixed, each with a regression test confirmed to fail when its fix is reverted. Four of these were introduced and then corrected during adaptation: P03-D22 and P04-D05 to P04-D07. | 38 | `fixed-in-portfolio` |
-| Comment corrections with no regression test: P03-D01 and P03-D02 | 2 | `fixed-in-portfolio` |
-| Documented known limitations: P03-D13 to P03-D16 | 4 | `documented-only` |
+| Fixed in sample 07, each with a regression check: P07-D02 to P07-D04. The check for P07-D04 is shown to detect the unfixed variant; see the sample README. | 3 | `fixed-in-portfolio` |
+| Comment corrections with no regression test: P03-D01, P03-D02 and P07-D01 | 3 | `fixed-in-portfolio` |
+| Documented known limitations: P03-D13 to P03-D16 and P07-D05 | 5 | `documented-only` |
 
 ## Documentation
 
@@ -113,17 +125,24 @@ The three registers are generated from the `provenance.json` files by `node scri
 ├── LICENSE                     evaluation licence (copyright retained)
 ├── README.md
 ├── THIRD_PARTY_NOTICES.md
+├── catalog.json                machine index of every sample (scripts iterate it)
 ├── package.json                npm workspaces and root scripts
 ├── package-lock.json
 ├── tsconfig.base.json          shared strict compiler options
 ├── eslint.config.base.mjs      shared ESLint config for packages 02-04
 ├── docs/                       provenance, registers, review and verification
 ├── scripts/
-│   ├── scan-secrets.mjs        credential and disclosure scanner
+│   ├── scan-secrets.mjs        credential and disclosure scanner (every file classified; unknown types fail)
 │   ├── scan-allowlist.json
 │   ├── provenance-origins.json neutral origin descriptors
-│   ├── verify-provenance.mjs   checks manifests and file headers
-│   └── build-registers.mjs     generates the docs/ registers from the manifests
+│   ├── verify-provenance.mjs   checks the catalogue, manifests and file headers
+│   ├── build-registers.mjs     generates the docs/ registers from the manifests
+│   ├── verify-all.mjs          runs every gate and every sample's declared steps (npm run verify:all)
+│   ├── verify-summary.mjs      prints the npm package count and any package skipped on this platform
+│   ├── npm-workspaces.mjs      runs an npm script in the packages that support this platform
+│   ├── lib/                    header syntax per language, file-type policy, catalogue validation
+│   ├── test/                   tests for the scripts themselves (npm run test:pipeline)
+│   └── toolchain/              pinned external tool versions and hashes
 └── packages/
     ├── 01-nextjs-react/                 src/app, src/components, src/lib, test/
     ├── 02-ai-request-validation/        src/{audio,images,llm}, test/

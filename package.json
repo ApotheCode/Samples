@@ -15,14 +15,17 @@
     "packages/04-deterministic-processing"
   ],
   "scripts": {
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present",
+    "typecheck": "node scripts/npm-workspaces.mjs typecheck",
+    "lint": "node scripts/npm-workspaces.mjs lint",
+    "test": "node scripts/npm-workspaces.mjs test",
+    "build": "node scripts/npm-workspaces.mjs build",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "verify:provenance": "node scripts/verify-provenance.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run scan:secrets && npm run verify:registers && npm run verify:provenance",
-    "verify:registers": "node scripts/build-registers.mjs --check"
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run scan:secrets && npm run verify:registers && npm run verify:provenance && npm run verify:summary",
+    "verify:registers": "node scripts/build-registers.mjs --check",
+    "verify:summary": "node scripts/verify-summary.mjs",
+    "test:pipeline": "node --test \"scripts/test/*.test.mjs\"",
+    "verify:all": "node scripts/verify-all.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

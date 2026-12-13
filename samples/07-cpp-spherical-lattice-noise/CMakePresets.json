@@ -1,0 +1,64 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "vs2022-x64",
+      "hidden": true,
+      "generator": "Visual Studio 17 2022",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "LATTICE_NOISE_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "msvc",
+      "displayName": "MSVC x64 (Visual Studio 17 2022)",
+      "inherits": "vs2022-x64"
+    },
+    {
+      "name": "clang-cl",
+      "displayName": "clang-cl x64 (Visual Studio 17 2022, ClangCL toolset, LLVM 19)",
+      "inherits": "vs2022-x64",
+      "toolset": { "value": "ClangCL", "strategy": "set" },
+      "cacheVariables": { "CMAKE_VS_GLOBALS": "LLVMInstallDir=$env{ProgramFiles}\\LLVM;LLVMToolsVersion=19" }
+    },
+    {
+      "name": "clang-cl-asan",
+      "displayName": "clang-cl x64 with AddressSanitizer and UndefinedBehaviorSanitizer",
+      "inherits": "clang-cl",
+      "cacheVariables": { "LATTICE_NOISE_SANITIZE": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "msvc", "configurePreset": "msvc", "configuration": "Release" },
+    { "name": "clang-cl", "configurePreset": "clang-cl", "configuration": "Release" },
+    { "name": "clang-cl-asan", "configurePreset": "clang-cl-asan", "configuration": "Release" }
+  ],
+  "testPresets": [
+    {
+      "name": "msvc",
+      "configurePreset": "msvc",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "clang-cl",
+      "configurePreset": "clang-cl",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "clang-cl-asan",
+      "configurePreset": "clang-cl-asan",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" },
+      "environment": {
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1",
+        "ASAN_OPTIONS": "halt_on_error=1:detect_leaks=0"
+      }
+    }
+  ]
+}

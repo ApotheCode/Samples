@@ -1,0 +1,11 @@
+{
+  "schema": "apothecode.catalog/1",
+  "_comment": "Machine index of every sample. Scripts iterate this file. Numbers are global across packages/ and samples/, assigned at owner approval, and never reused.",
+  "samples": [
+    { "number": 1, "id": "01-nextjs-react", "path": "packages/01-nextjs-react", "kind": "npm", "languages": ["TypeScript"] },
+    { "number": 2, "id": "02-ai-request-validation", "path": "packages/02-ai-request-validation", "kind": "npm", "languages": ["TypeScript"] },
+    { "number": 3, "id": "03-reliable-api-integration", "path": "packages/03-reliable-api-integration", "kind": "npm", "languages": ["TypeScript"] },
+    { "number": 4, "id": "04-deterministic-processing", "path": "packages/04-deterministic-processing", "kind": "npm", "languages": ["TypeScript"] },
+    { "number": 7, "id": "07-cpp-spherical-lattice-noise", "path": "samples/07-cpp-spherical-lattice-noise", "kind": "isolated", "languages": ["C++17", "Python"] }
+  ]
+}

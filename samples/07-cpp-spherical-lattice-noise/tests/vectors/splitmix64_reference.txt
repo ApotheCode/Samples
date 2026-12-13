@@ -1,0 +1,36 @@
+# format apothecode.lattice-noise.splitmix64-vectors/1
+# status complete
+#
+# SplitMix64 reference vectors: the INDEPENDENT integer oracle for splitmix64.
+# Produced by compiling the UNMODIFIED reference file named below with
+# tests/vectors/generate_splitmix64_vectors.c, which verified the file's SHA-256
+# before printing. No value in this file is written by hand.
+#
+# source splitmix64.c, written in 2015 by Sebastiano Vigna
+# source-location prng.di.unimi.it/splitmix64.c (retrieved over https)
+# source-retrieved 2026-12-13
+# source-sha256 920282fcf60da413d5d823b4049b4962db16816de59d5cc63507d816f2938742
+# source-licence public-domain dedication. The file header reads: "To the extent
+#   possible under law, the author has dedicated all copyright and related and
+#   neighboring rights to this software to the public domain worldwide." It adds:
+#   "Permission to use, copy, modify, and/or distribute this software for any
+#   purpose with or without fee is hereby granted.", followed by a warranty
+#   disclaimer. The file does not name or link CC0, although its first sentence
+#   matches the notice Creative Commons suggests for CC0 software. The reference
+#   file itself is not included in this repository.
+#
+# Mapping: the reference next() adds 0x9E3779B97F4A7C15 to its state and then applies
+# the 30/27/31 shift-multiply mix, so splitmix64(x) in this sample equals the first
+# output of next() with the state set to x, and output k equals
+# splitmix64(x + (k - 1) * 0x9E3779B97F4A7C15).
+#
+# columns: state, then 4 consecutive outputs of the reference next() from that state
+0000000000000000 e220a8397b1dcdaf 6e789e6aa1b965f4 06c45d188009454f f88bb8a8724c81ec
+0000000000000001 910a2dec89025cc1 beeb8da1658eec67 f893a2eefb32555e 71c18690ee42c90b
+0000000000000002 975835de1c9756ce bfc846100bfc1e42 987bbcbfdd7e532f c3f2827affe7f664
+000000000012d687 599ed017fb08fc85 2c73f08458540fa5 883ebce5a3f27c77 3fbef740e9177b3f
+00000000c0ffee01 bb586caba4dc1dcb 7ecce17db8ca0ef7 73e92c0b7dd1615f 8993174eed40e8d3
+9e3779b97f4a7c15 6e789e6aa1b965f4 06c45d188009454f f88bb8a8724c81ec 1b39896a51a8749b
+6a09e667f3bcc908 1ac046dda8e86e2a be2c3b00b1d348c8 9b1a66a95412ff75 c448c2b1f05f7e4c
+8000000000000000 481ec0a212a9f3db c46fa638a6309012 61a685ffc80a8140 592e268383e356f9
+ffffffffffffffff e4d971771b652c20 e99ff867dbf682c9 382ff84cb27281e9 6d1db36ccba982d2
