@@ -1,6 +1,6 @@
 # Provenance conventions
 
-Every file under `packages/` is classified as exactly one of the following.
+Every source, test and configuration file under `packages/` and `samples/`, apart from the manifests themselves (`provenance.json`) and the isolated samples' run declarations (`sample.json`), is classified as exactly one of the following.
 
 | Classification | Meaning |
 | --- | --- |
@@ -17,6 +17,11 @@ Production-derived files name a neutral origin instead of a repository. The desc
 | `company-website` | ApotheCode's production company website, a Next.js and TypeScript application. |
 | `ai-content-engine` | An ApotheCode AI content-generation engine written in TypeScript. |
 | `research-ingestion` | An ApotheCode research data-ingestion pipeline written in TypeScript. |
+| `native-simulation-codebase` | An ApotheCode C++ and CUDA codebase. |
+| `python-application-codebase` | An ApotheCode Python application. |
+| `python-platform-codebase` | An earlier ApotheCode Python platform. |
+| `unreal-game-project` | An ApotheCode Unreal Engine 5 C++ project. |
+| `python-data-engine` | An ApotheCode Python and SQLite data engine. |
 
 The source repositories are private. The owner retains, outside this repository:
 - the exact source reference for each derived file: repository, pinned commit, path and git blob id;
@@ -31,7 +36,14 @@ The public files therefore carry no repository names, commit ids, source paths o
 
 ## File header
 
-Where the file syntax allows comments, the file starts with a provenance header. TypeScript, JavaScript and `tsconfig.json` files use `//` comments; CSS uses `/* */`.
+A file of a type listed in [`scripts/lib/headers.mjs`](../scripts/lib/headers.mjs) starts with a provenance header in that type's comment syntax:
+- `//` or `/* */`: TypeScript and JavaScript (`.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`), `tsconfig*.json`, C, C++ and CUDA (`.c`, `.h`, `.cc`, `.cpp`, `.hpp`, `.cu`, `.cuh`), C#, Java, Kotlin, Gradle and Cypher (`.cypher`, `.cql`). CSS uses `/* */`;
+- `#`: Python (`.py`, `.pyi`), PowerShell (`.ps1`, `.psm1`, `.psd1`), CMake (`.cmake` and `CMakeLists.txt`), TOML, YAML, shell, `.properties`, `.ini` and `.cfg`;
+- `--`: SQL;
+- `REM` or `::`: Windows batch files;
+- `<!-- -->`: XML, `.csproj`, `.props`, `.ps1xml`, HTML and SVG, after any XML declaration.
+
+Two TypeScript examples:
 
 ```ts
 // @provenance sanitised-adaptation
@@ -44,15 +56,15 @@ Where the file syntax allows comments, the file starts with a provenance header.
 ```
 
 Rules for the header:
-- It is a contiguous block of `// @…` lines at the top of the file.
+- It is a contiguous block of comment lines of the form `// @…` (or `# @…`, `-- @…` and so on, by language) at the top of the file.
 - A file derived from more than one origin has one `@origin` line for each.
 - A `'use client'` or `"use client"` directive, if needed, comes after the header and a blank line. Next.js accepts comments before a directive.
 - An `extracted-verbatim` file is the header, one blank line, then the exact source bytes.
-- Other JSON files cannot carry comments. Their provenance is recorded only in the manifest.
+- A file of any other type (other JSON files, Markdown, `.gitignore`, `.uplugin`, data files and lockfiles) is not checked for a header. Its provenance is recorded only in the manifest; sample manifests mark such entries `"header": "manifest-only"`. A few of these files, such as `.env.example`, carry a header anyway; it is informative only.
 
 ## Machine-readable manifest
 
-Each package has a `provenance.json` with this shape:
+Each package and isolated sample has a `provenance.json` with this shape. In a sample manifest, `package` is the sample directory name (for example `07-cpp-spherical-lattice-noise`), and a file entry may add `"header": "manifest-only"` (see the header rules above):
 
 ```json
 {
@@ -66,7 +78,7 @@ Each package has a `provenance.json` with this shape:
     }
   ],
   "modifications": [
-    { "id": "M-02-01", "file": "src/x.ts", "type": "sanitisation | decoupling | defect-fix | api-change | refactor | comment-edit | rename | test-adaptation", "description": "…", "reason": "…" }
+    { "id": "M-02-01", "file": "src/x.ts", "type": "sanitisation | decoupling | defect-fix | api-change | refactor | comment-edit | rename | test-adaptation | portability | build-config", "description": "…", "reason": "…" }
   ],
   "defects": [
     { "id": "P02-D01", "origin": "ai-content-engine | … | portfolio-adaptation", "files": ["src/x.ts"], "description": "…", "status": "fixed-in-portfolio | documented-only", "regression_test": "test/…" }
@@ -100,7 +112,8 @@ Use `refactor` for a behaviour-preserving internal rewrite, for example one need
 ## Authorship
 
 The git history of the source repositories credits one human author, the owner.
-- **`ai-content-engine` and `research-ingestion`.** Every commit that touched an extracted file also carries a `Co-Authored-By: Claude …` trailer, so the code taken from them is owner-directed, AI-assisted work.
+- **`ai-content-engine` and `research-ingestion`.** For the first-release packages, every commit that touched an extracted file also carries a `Co-Authored-By: Claude …` trailer. Samples 08 and 10 were extracted from `ai-content-engine` as single blobs without commit history, so their trailers are not verified. The code taken from these origins is owner-directed, AI-assisted work.
+- **`native-simulation-codebase`, `python-application-codebase`, `python-platform-codebase`, `unreal-game-project` and `python-data-engine`.** That code was developed with AI coding assistants at the owner's direction. The per-file proportion is not stated here.
 - **`company-website`.** None of the commits that touched an extracted file carries such a trailer. For the original website source, the commit record neither confirms nor rules out AI assistance, and this repository makes no claim either way.
 - **Adaptation work.** Every modification recorded in the manifests was made with Claude Code, an AI coding assistant, at the owner's direction. This includes files derived from `company-website`.
 - **Files classified `new`.** These were written for this repository by Claude Code at the owner's direction.

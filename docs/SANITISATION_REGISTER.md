@@ -12,7 +12,9 @@ Modification types:
 - `refactor`: behaviour-preserving rewrite.
 - `comment-edit`: comments and documentation only.
 - `rename`: file, identifier or formatting change.
-- `test-adaptation`: source test translated to Vitest.
+- `test-adaptation`: tests or test tooling adapted for this repository: translated to the target framework (Vitest in the packages; each sample's own harness in the samples), edited, added or replaced.
+- `portability`: build, test-registration or toolchain handling reworked for this repository's layout and toolchains (for example a Windows- and MSVC-only build made optional-CUDA, hard-coded tool paths removed, or a toolchain version check added).
+- `build-config`: build-system settings (for example floating-point mode, precompiled headers, unity builds).
 
 Defect origins: a production origin (see [PROVENANCE_MANIFEST.md](PROVENANCE_MANIFEST.md)), or `portfolio-adaptation` for a defect introduced while adapting the code and corrected before release.
 

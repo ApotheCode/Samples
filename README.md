@@ -59,7 +59,7 @@ Isolated samples live under `samples/`. Each has its own toolchain, build and te
 
 ## Where the code comes from
 
-Every source, test and configuration file under `packages/` and `samples/` is classified as one of the following:
+Every source, test and configuration file under `packages/` and `samples/`, apart from the manifests themselves (`provenance.json`) and the isolated samples' run declarations (`sample.json`), is classified as one of the following:
 - **extracted-verbatim**: byte-identical to a file in a private ApotheCode production codebase, with only a provenance header added;
 - **sanitised-adaptation**: derived from production code, with every change recorded;
 - **new**: written for this repository, mainly tests, demo pages, configuration and tooling.
@@ -124,7 +124,7 @@ Preparing the samples recorded 78 defects and limitations: 72 in production-deri
 | [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md) | Every modification, and every defect found and how it was handled |
 | [docs/EXCLUDED_FILES.md](docs/EXCLUDED_FILES.md) | Source material assessed and excluded, counted by origin and reason |
 | [docs/SECURITY_IP_REVIEW.md](docs/SECURITY_IP_REVIEW.md) | Security, disclosure, copyright and licensing review |
-| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Build, test, lint, scan and provenance results for this release |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Build, test, lint, scan and provenance results for each release |
 | [docs/PROVENANCE_CONVENTIONS.md](docs/PROVENANCE_CONVENTIONS.md) | Classification rules, manifest format and authorship |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Third-party material and dependency licences |
 

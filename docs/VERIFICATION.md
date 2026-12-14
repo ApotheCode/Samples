@@ -1,6 +1,6 @@
 # Verification record
 
-Recorded on 2026-12-11 for this release, on Windows 11 (win32-x64) with Node.js 24.18.0, npm 10.6.0 and git 2.55. The checks were run against the exact published file tree, in a fresh clone made with `npm ci`. Nothing outside this repository was used except the npm registry.
+The sections up to "Verification pipeline for later releases" were recorded on 2026-12-11 for the first release (packages 01 to 04); the isolated-sample sections that follow it record the release of 2026-12-14. The first release was checked on Windows 11 (win32-x64) with Node.js 24.18.0, npm 10.6.0 and git 2.55. The checks were run against the exact published file tree, in a fresh clone made with `npm ci`. Nothing outside this repository was used except the npm registry.
 
 ## Build, lint, type-check and test
 
@@ -55,11 +55,11 @@ The other six entries cannot fail by design: the 2 comment corrections and the 4
 | `scripts/scan-secrets.mjs` (credential patterns, high-entropy assignments, e-mail addresses, URL hosts and UUIDs not on the allowlist, absolute Windows paths) | Published file tree | Clean |
 | The same scanner with an owner-held denylist: production identifiers, private repository names, pinned commit and blob ids, and source file names. The denylist is kept outside the repository because it is itself sensitive. | Published file tree | Clean |
 
-The table above records the scans of the first published release. Later releases use the extended pipeline described next.
+The table above records the scans of the first published release (2026-12-11). The release published on 2026-12-14, which added samples 06 to 12, was verified with the extended pipeline described next.
 
 ## Verification pipeline for later releases
 
-These tools are in this repository, but no release made with them has been published yet.
+These tools are in this repository. They were first used for the release published on 2026-12-14; its results are recorded in the sections that follow.
 
 - **`npm run verify:all`** (`scripts/verify-all.mjs`) runs every gate:
   - provenance, registers, the secret scan, the pipeline's own tests and `npm run verify`;
@@ -82,7 +82,7 @@ These tools are in this repository, but no release made with them has been publi
 
 The disclosure reviews were carried out by Claude Code agents, with each finding checked by a second agent, and then by the owner. Each finding was fixed before release, or deferred as a recorded owner or legal-review decision.
 
-## Isolated sample 07 (proposed release; not yet published)
+## Isolated sample 07 (published 2026-12-14)
 
 Recorded on 2026-12-13 on Windows 11 (win32-x64) with CMake 3.31.4, Visual Studio 2022 17.14.46 (MSVC 19.44), clang-cl 19.1.7 and Python 3.14.6 and 3.12. `npm run verify:all` ran every static gate and all 12 declared steps of `samples/07-cpp-spherical-lattice-noise` on a clean tree, and reported PASS.
 
@@ -99,7 +99,7 @@ Recorded on 2026-12-13 on Windows 11 (win32-x64) with CMake 3.31.4, Visual Studi
 
 Floating-point outputs are reproducible per toolchain only; the sample README states this, and pins golden files per toolchain.
 
-## Isolated samples 06 and 08 to 12 (proposed release; not yet published)
+## Isolated samples 06 and 08 to 12 (published 2026-12-14)
 
 Recorded on 2026-12-14 on Windows 11 (win32-x64) with Node 24.18.0, TypeScript 6.0.3, Python 3.14.6 and 3.12.10, CMake 3.31.4, Visual Studio 2022 17.14 (MSVC 19.44), clang-cl 19.1.7, CUDA 12.8 on one GPU with compute capability 12.0, and Unreal Engine 5.6. `npm run verify:all` ran every static gate and all 38 declared steps of samples 06 to 12 on a clean tree and reported PASS. It reported PASS again in a fresh `--no-local` clone after `npm ci`, which also re-ran packages 01 to 04.
 
@@ -112,12 +112,12 @@ Recorded on 2026-12-14 on Windows 11 (win32-x64) with Node 24.18.0, TypeScript 6
 | 11 Unreal Engine 5 kinetics plugin | core CTest with MSVC and clang-cl (analytic, continuity near ka = k, RK4 cross-check, invalid input, mutation control); plugin wrapper self-test; `RunUAT BuildPlugin -TargetPlatforms=Win64` | 13 of 13 passed with each compiler; plugin built. The automation tests compile; they run inside the editor |
 | 12 Python and SQL least-privilege SQLite | unittest suite with SQLite 3.50.4 (Python 3.14) and 3.49.1 (Python 3.12), driven by the SQL schema, migration and per-role statement matrix | 66 of 66 tests passed on each version |
 
-Provenance for samples 06 and 08 to 12: 171 files (44 sanitised-adaptation, 127 new); 166 modifications; 29 defects, all fixed with regression tests. `verify-provenance` 0 errors; the owner's private check 0 errors. The public export (342 files) passed gitleaks 8.30.1 and the owner's private identifier denylist with no findings.
+Provenance for samples 06 and 08 to 12: 171 files (44 sanitised-adaptation, 127 new); 166 modifications; 29 defects, all fixed with regression tests. `verify-provenance` 0 errors; the owner's private check 0 errors. The published tree (342 files) and its history passed gitleaks 8.30.1, as a directory scan and as a git-history scan, and the tree passed the owner's private identifier denylist; neither found anything.
 
-Samples with a GPU, Unreal Engine or a particular compiler declare it under `requires`, so a machine without it reports the affected steps as SKIPPED, never as PASS.
+Steps that need an NVIDIA GPU, a CUDA 12.8 or later toolkit, or Unreal Engine declare it under `requires` (`cuda-gpu`, `cuda-toolkit`, `unreal-engine`), so a machine without it reports those steps as SKIPPED, never as PASS. Compilers, CMake, Node and Python are not capabilities: each `sample.json` lists them as toolchain entries. Before any step runs, `verify-all` runs the probe command of every non-optional entry that has one (for example `cmake --version`, `clang-cl --version`, `py -3.12`, or a `vswhere` query for the MSVC C++ tools); if a probe fails, the whole sample is reported FAIL and none of its steps run. A probe checks only that the tool runs, not its version. Entries without a probe, such as the MSVC compiler itself, are recorded from the step output, and the CUDA compiler entry is optional.
 
 ## What this verification does not cover
 
 - Dynamic browser testing beyond jsdom. No end-to-end run of the demo against a real scheduling account was made.
-- Platforms other than win32-x64. Sample 07 declares `windows-x64` only.
+- Platforms other than win32-x64. Every isolated sample (06 to 12) declares `windows-x64` only.
 - Legal review of the licence.

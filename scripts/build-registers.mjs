@@ -70,7 +70,9 @@ function sanitisation() {
   out.push("- `refactor`: behaviour-preserving rewrite.");
   out.push("- `comment-edit`: comments and documentation only.");
   out.push("- `rename`: file, identifier or formatting change.");
-  out.push("- `test-adaptation`: source test translated to Vitest.", "");
+  out.push("- `test-adaptation`: tests or test tooling adapted for this repository: translated to the target framework (Vitest in the packages; each sample's own harness in the samples), edited, added or replaced.");
+  out.push("- `portability`: build, test-registration or toolchain handling reworked for this repository's layout and toolchains (for example a Windows- and MSVC-only build made optional-CUDA, hard-coded tool paths removed, or a toolchain version check added).");
+  out.push("- `build-config`: build-system settings (for example floating-point mode, precompiled headers, unity builds).", "");
   out.push("Defect origins: a production origin (see [PROVENANCE_MANIFEST.md](PROVENANCE_MANIFEST.md)), or `portfolio-adaptation` for a defect introduced while adapting the code and corrected before release.", "");
   for (const { dir, m } of pkgs) {
     out.push(`## ${dir}`, "", "### Modifications", "", "| Id | File | Type | Description | Reason |", "| --- | --- | --- | --- | --- |");
