@@ -99,6 +99,23 @@ Recorded on 2026-12-13 on Windows 11 (win32-x64) with CMake 3.31.4, Visual Studi
 
 Floating-point outputs are reproducible per toolchain only; the sample README states this, and pins golden files per toolchain.
 
+## Isolated samples 06 and 08 to 12 (proposed release; not yet published)
+
+Recorded on 2026-12-14 on Windows 11 (win32-x64) with Node 24.18.0, TypeScript 6.0.3, Python 3.14.6 and 3.12.10, CMake 3.31.4, Visual Studio 2022 17.14 (MSVC 19.44), clang-cl 19.1.7, CUDA 12.8 on one GPU with compute capability 12.0, and Unreal Engine 5.6. `npm run verify:all` ran every static gate and all 38 declared steps of samples 06 to 12 on a clean tree and reported PASS. It reported PASS again in a fresh `--no-local` clone after `npm ci`, which also re-ran packages 01 to 04.
+
+| Sample | Checks | Result |
+| --- | --- | --- |
+| 06 Python Decimal money kernel | unittest suite on Python 3.14 and 3.12; in-memory mutation controls | 67 of 67 tests passed on each version; 17 of 17 mutants killed |
+| 08 TypeScript crash-safe file state | `node --test` (multi-process race, fault-injection and reader tests); `tsc` strict type check | 51 of 51 tests passed; type check clean |
+| 09 CUDA deterministic stencil | CPU reference tests; GPU parity, bitwise launch-invariance and repeat tests; mutation round; compute-sanitizer | CTest 6 of 6 (CPU) and 7 of 7 (CUDA) passed; every seeded mutant detected, including the in-place blend; racecheck, initcheck and memcheck clean, with a positive control |
+| 10 TypeScript and Cypher read-only Neo4j access | `node --test` over the guard, registry, adapter, configuration and probe, driven by a corpus of 53 `.cypher` files; mutation tests; `tsc` type check | 72 of 72 tests passed; 20 of 20 mutants killed; type check clean |
+| 11 Unreal Engine 5 kinetics plugin | core CTest with MSVC and clang-cl (analytic, continuity near ka = k, RK4 cross-check, invalid input, mutation control); plugin wrapper self-test; `RunUAT BuildPlugin -TargetPlatforms=Win64` | 13 of 13 passed with each compiler; plugin built. The automation tests compile; they run inside the editor |
+| 12 Python and SQL least-privilege SQLite | unittest suite with SQLite 3.50.4 (Python 3.14) and 3.49.1 (Python 3.12), driven by the SQL schema, migration and per-role statement matrix | 66 of 66 tests passed on each version |
+
+Provenance for samples 06 and 08 to 12: 171 files (44 sanitised-adaptation, 127 new); 166 modifications; 29 defects, all fixed with regression tests. `verify-provenance` 0 errors; the owner's private check 0 errors. The public export (342 files) passed gitleaks 8.30.1 and the owner's private identifier denylist with no findings.
+
+Samples with a GPU, Unreal Engine or a particular compiler declare it under `requires`, so a machine without it reports the affected steps as SKIPPED, never as PASS.
+
 ## What this verification does not cover
 
 - Dynamic browser testing beyond jsdom. No end-to-end run of the demo against a real scheduling account was made.

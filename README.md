@@ -49,7 +49,13 @@ Isolated samples live under `samples/`. Each has its own toolchain, build and te
 
 | Sample | Shows | Main techniques |
 | --- | --- | --- |
+| [06-py-decimal-money-kernel](samples/06-py-decimal-money-kernel/README.md) | A defensive Decimal money kernel in standard-library Python | One float-to-Decimal door, a trapped arithmetic context, named rounding policies and a currency-safe Money type; a FIFO acquisition-lot book built on it; seeded property tests; in-memory mutation controls; Python 3.14 and 3.12 |
 | [07-cpp-spherical-lattice-noise](samples/07-cpp-spherical-lattice-noise/README.md) | Seam-free deterministic value noise on the sphere, in standalone C++17 | A 3-D integer hash lattice sampled on the unit sphere instead of a wrapped 2-D torus; analytic gates, each with a negative control that must fail; SplitMix64 reference vectors; per-toolchain goldens; a Python standard-library differential oracle; MSVC, clang-cl and ASan/UBSan builds |
+| [08-ts-crash-safe-file-state](samples/08-ts-crash-safe-file-state/README.md) | Crash-safe file state for Node.js, in dependency-free TypeScript | Atomic publish (temp file, flush, rename, bounded retry on transient Windows errors); a cross-process file mutex; race-free reclamation of a dead holder's lock; multi-process race tests with handshakes instead of sleeps; fault injection between write and rename |
+| [09-cuda-deterministic-stencil](samples/09-cuda-deterministic-stencil/README.md) | A bitwise-reproducible CUDA advection-diffusion stencil | Jacobi (out-of-place) update on a periodic latitude-longitude grid; a serial CPU reference with an error bound from ulp analysis; bitwise equality across repeats and five launch configurations; a mutation round including the in-place race; compute-sanitizer racecheck, initcheck and memcheck with a positive control |
+| [10-ts-neo4j-readonly-access](samples/10-ts-neo4j-readonly-access/README.md) | A read-only Neo4j access layer, in TypeScript and Cypher | A Cypher allowlist registry of reviewed queries; a lexical mutation guard (defence in depth); READ-mode sessions with managed read transactions, bounded timeouts, retries and rows; a corpus of .cypher fixtures; a fake driver; mutation tests |
+| [11-ue5-pharmacokinetics-plugin](samples/11-ue5-pharmacokinetics-plugin/README.md) | An Unreal Engine 5 plugin over an engine-agnostic C++17 numerical core | One-compartment kinetics in closed form (IV bolus and the Bateman function) with a stable evaluation near ka = k; analytic and RK4 cross-checks; a thin Blueprint adapter and an automation-test module (C# build rules); the plugin built with RunUAT BuildPlugin |
+| [12-py-sqlite-least-privilege](samples/12-py-sqlite-least-privilege/README.md) | Least-privilege SQLite connections, in Python and SQL | Deny-by-default authorizer policies per connection role; settings read back before a policy is installed; prepared-statement expiry; verified read-only connections; a SQL schema, migration and per-role statement matrix driving the tests |
 
 ## Where the code comes from
 
@@ -61,8 +67,8 @@ Every source, test and configuration file under `packages/` and `samples/` is cl
 | Classification | Files |
 | --- | --- |
 | extracted-verbatim | 8 |
-| sanitised-adaptation | 43 |
-| new | 64 |
+| sanitised-adaptation | 87 |
+| new | 191 |
 
 Production-derived files name a neutral origin rather than a repository:
 
@@ -72,6 +78,10 @@ Production-derived files name a neutral origin rather than a repository:
 | `ai-content-engine` | An ApotheCode AI content-generation engine (TypeScript) |
 | `research-ingestion` | An ApotheCode research data-ingestion pipeline (TypeScript) |
 | `native-simulation-codebase` | An ApotheCode C++ and CUDA codebase |
+| `python-application-codebase` | An ApotheCode Python application |
+| `python-platform-codebase` | An earlier ApotheCode Python platform |
+| `unreal-game-project` | An ApotheCode Unreal Engine 5 C++ project |
+| `python-data-engine` | An ApotheCode Python and SQLite data engine |
 
 The source repositories are private. The owner retains the exact source references (repository, commit, file path and git blob id) and checks them against the source repositories before each release.
 
@@ -85,9 +95,9 @@ Root documentation and tooling are outside the manifests. They were all written 
 
 This code was developed with AI assistance, and it is not presented as hand-written.
 - **Source repositories.** Their history credits one human author, the owner.
-- **`ai-content-engine` and `research-ingestion`.** Every commit that touched a file used here carries a `Co-Authored-By: Claude` trailer. That code is owner-directed, AI-assisted work.
+- **`ai-content-engine` and `research-ingestion`.** For the first-release packages, every commit that touched a file used here carries a `Co-Authored-By: Claude` trailer. Samples 08 and 10 were extracted from `ai-content-engine` as single blobs without commit history, so their trailers are not verified. That code is owner-directed, AI-assisted work.
 - **`company-website`.** The commit record shows no AI co-author for the source files used here. This repository makes no claim either way about the original source.
-- **`native-simulation-codebase`.** That code was developed with AI coding assistants at the owner's direction. The per-file proportion is not stated here.
+- **`native-simulation-codebase`, `python-application-codebase`, `python-platform-codebase`, `unreal-game-project` and `python-data-engine`.** That code was developed with AI coding assistants at the owner's direction. The per-file proportion is not stated here.
 - **Adaptation work.** Every modification recorded in the manifests (sanitisation, decoupling, defect fixes, refactors and test adaptations) was made with Claude Code, an AI coding assistant, at the owner's direction. This includes the files derived from `company-website`.
 - **Files classified `new`.** Tests, demo pages, tooling and documentation were written for this repository by Claude Code at the owner's direction.
 - **Reviews.** The reviews described in [docs/SECURITY_IP_REVIEW.md](docs/SECURITY_IP_REVIEW.md) were carried out by Claude Code agents, followed by owner review and approval.
@@ -96,13 +106,14 @@ No original git history is included. See [docs/PROVENANCE_CONVENTIONS.md](docs/P
 
 ### Defects found while preparing the samples
 
-Preparing the samples recorded 49 defects and limitations: 45 in production-derived code and 4 introduced and then corrected during adaptation. They are recorded in [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md).
+Preparing the samples recorded 78 defects and limitations: 72 in production-derived code and 6 introduced and then corrected during adaptation. They are recorded in [docs/SANITISATION_REGISTER.md](docs/SANITISATION_REGISTER.md).
 
 | Group | Count | Status in the manifests |
 | --- | --- | --- |
 | Fixed, each with a regression test confirmed to fail when its fix is reverted. Four of these were introduced and then corrected during adaptation: P03-D22 and P04-D05 to P04-D07. | 38 | `fixed-in-portfolio` |
 | Fixed in sample 07, each with a regression check: P07-D02 to P07-D04. The check for P07-D04 is shown to detect the unfixed variant; see the sample README. | 3 | `fixed-in-portfolio` |
 | Comment corrections with no regression test: P03-D01, P03-D02 and P07-D01 | 3 | `fixed-in-portfolio` |
+| Fixed in samples 06 and 08 to 12, each with a regression test: P06-D01 to P06-D05, P08-D01 to P08-D08, P09-D01 to P09-D03, P10-D01 to P10-D05, P11-D01 to P11-D04 and P12-D01 to P12-D04. Two of these were introduced and then corrected during adaptation: P12-D02 and P12-D04. | 29 | `fixed-in-portfolio` |
 | Documented known limitations: P03-D13 to P03-D16 and P07-D05 | 5 | `documented-only` |
 
 ## Documentation
@@ -143,11 +154,19 @@ The three registers are generated from the `provenance.json` files by `node scri
 │   ├── lib/                    header syntax per language, file-type policy, catalogue validation
 │   ├── test/                   tests for the scripts themselves (npm run test:pipeline)
 │   └── toolchain/              pinned external tool versions and hashes
-└── packages/
-    ├── 01-nextjs-react/                 src/app, src/components, src/lib, test/
-    ├── 02-ai-request-validation/        src/{audio,images,llm}, test/
-    ├── 03-reliable-api-integration/     src/, test/ (unit and loopback integration)
-    └── 04-deterministic-processing/     src/, test/
+├── packages/
+│   ├── 01-nextjs-react/                 src/app, src/components, src/lib, test/
+│   ├── 02-ai-request-validation/        src/{audio,images,llm}, test/
+│   ├── 03-reliable-api-integration/     src/, test/ (unit and loopback integration)
+│   └── 04-deterministic-processing/     src/, test/
+└── samples/                    isolated samples, each with its own toolchain, sample.json and README
+    ├── 06-py-decimal-money-kernel/      Python
+    ├── 07-cpp-spherical-lattice-noise/  C++17 (+ Python oracle)
+    ├── 08-ts-crash-safe-file-state/     TypeScript (node --test)
+    ├── 09-cuda-deterministic-stencil/   CUDA C++17, C++17, Python
+    ├── 10-ts-neo4j-readonly-access/     TypeScript, Cypher
+    ├── 11-ue5-pharmacokinetics-plugin/  Unreal Engine 5 plugin (C++17, C#)
+    └── 12-py-sqlite-least-privilege/    Python, SQL
 ```
 
 ## Licence

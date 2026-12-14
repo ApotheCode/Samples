@@ -1,0 +1,58 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "vs2022-x64",
+      "hidden": true,
+      "generator": "Visual Studio 17 2022",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": { "TRACER_STENCIL_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "cpu",
+      "displayName": "Serial reference and CPU tests only (no CUDA toolkit needed)",
+      "inherits": "vs2022-x64",
+      "cacheVariables": { "TRACER_STENCIL_ENABLE_CUDA": "OFF" }
+    },
+    {
+      "name": "cuda",
+      "displayName": "CUDA kernels, GPU parity tests and CPU tests",
+      "inherits": "vs2022-x64",
+      "cacheVariables": { "TRACER_STENCIL_ENABLE_CUDA": "ON" }
+    },
+    {
+      "name": "cuda-mutants",
+      "displayName": "Mutation round (sources written by tests/run_gpu_suite.py; local GPU architecture only; a mutant may warn, so warnings stay warnings)",
+      "inherits": "vs2022-x64",
+      "cacheVariables": {
+        "TRACER_STENCIL_ENABLE_CUDA": "ON",
+        "TRACER_STENCIL_WARNINGS_AS_ERRORS": "OFF",
+        "CMAKE_CUDA_ARCHITECTURES": "native",
+        "TRACER_STENCIL_MUTANTS_DIR": "${sourceDir}/build/mutant-sources"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "cpu", "configurePreset": "cpu", "configuration": "Release" },
+    { "name": "cuda", "configurePreset": "cuda", "configuration": "Release" },
+    { "name": "cuda-mutants", "configurePreset": "cuda-mutants", "configuration": "Release" }
+  ],
+  "testPresets": [
+    {
+      "name": "cpu",
+      "configurePreset": "cpu",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "cuda",
+      "configurePreset": "cuda",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    }
+  ]
+}

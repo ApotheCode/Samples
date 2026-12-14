@@ -13,6 +13,10 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `ai-content-engine` | An ApotheCode AI content-generation engine written in TypeScript (private repository). |
 | `research-ingestion` | An ApotheCode research data-ingestion pipeline written in TypeScript (private repository). |
 | `native-simulation-codebase` | An ApotheCode C++ and CUDA codebase (private repository). |
+| `python-application-codebase` | An ApotheCode Python application (private repository). |
+| `python-platform-codebase` | An earlier ApotheCode Python platform (private repository). |
+| `unreal-game-project` | An ApotheCode Unreal Engine 5 C++ project (private repository). |
+| `python-data-engine` | An ApotheCode Python and SQLite data engine (private repository). |
 
 ## 01-nextjs-react (`@portfolio/nextjs-react`)
 
@@ -122,6 +126,21 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `tsconfig.json` | new | — | — |
 | `vitest.config.ts` | new | — | — |
 
+## 06-py-decimal-money-kernel (`06-py-decimal-money-kernel`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `README.md` | new | — | — |
+| `money_kernel/__init__.py` | new | — | — |
+| `money_kernel/fifo_lots.py` | sanitised-adaptation | `python-platform-codebase` | M-06-07, M-06-08, M-06-09, M-06-10, M-06-11, M-06-19 |
+| `money_kernel/money.py` | sanitised-adaptation | `python-application-codebase` | M-06-01, M-06-02, M-06-03, M-06-04, M-06-05, M-06-06, M-06-17, M-06-18 |
+| `tests/mutation_controls.py` | new | — | — |
+| `tests/run_tests.py` | new | — | — |
+| `tests/test_fifo_lots.py` | new | — | — |
+| `tests/test_money.py` | sanitised-adaptation | `python-application-codebase` | M-06-12, M-06-13, M-06-14, M-06-15, M-06-16, M-06-20 |
+| `tests/test_properties.py` | new | — | — |
+
 ## 07-cpp-spherical-lattice-noise (`07-cpp-spherical-lattice-noise`)
 
 | File | Classification | Origin | Modifications |
@@ -154,10 +173,196 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `tests/vectors/guard_test_reference.c` | new | — | — |
 | `tests/vectors/splitmix64_reference.txt` | new | — | — |
 
+## 08-ts-crash-safe-file-state (`08-ts-crash-safe-file-state`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `README.md` | new | — | — |
+| `src/atomic-file.ts` | sanitised-adaptation | `ai-content-engine` | M-08-09, M-08-10, M-08-11, M-08-12, M-08-13, M-08-14, M-08-15 |
+| `src/file-mutex.ts` | sanitised-adaptation | `ai-content-engine` | M-08-04, M-08-05, M-08-06, M-08-07, M-08-08, M-08-25 |
+| `src/index.ts` | new | — | — |
+| `src/lock-env.ts` | new | — | — |
+| `src/stale-lock.ts` | sanitised-adaptation | `ai-content-engine` | M-08-01, M-08-02, M-08-03 |
+| `test/atomic-file.test.ts` | new | — | — |
+| `test/concurrent-readers.test.ts` | new | — | — |
+| `test/file-mutex.test.ts` | new | — | — |
+| `test/helpers/faults.ts` | new | — | — |
+| `test/helpers/naive-mutex.ts` | new | — | — |
+| `test/helpers/occupancy.ts` | new | — | — |
+| `test/helpers/process-tree.ts` | new | — | — |
+| `test/helpers/scratch.ts` | new | — | — |
+| `test/mutation.test.ts` | new | — | — |
+| `test/race.test.ts` | sanitised-adaptation | `ai-content-engine` | M-08-16, M-08-17, M-08-18, M-08-19, M-08-20 |
+| `test/scenarios.ts` | sanitised-adaptation | `ai-content-engine` | M-08-21, M-08-22, M-08-26 |
+| `test/standalone.test.ts` | new | — | — |
+| `test/stress.test.ts` | new | — | — |
+| `test/workers/file-worker.ts` | new | — | — |
+| `test/workers/race-worker.ts` | sanitised-adaptation | `ai-content-engine` | M-08-23, M-08-24 |
+| `tsconfig.json` | new | — | — |
+
+## 09-cuda-deterministic-stencil (`09-cuda-deterministic-stencil`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `CMakeLists.txt` | sanitised-adaptation | `native-simulation-codebase` | M-09-28, M-09-34 |
+| `CMakePresets.json` | new | — | — |
+| `README.md` | new | — | — |
+| `include/tracer_stencil/reference.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-10, M-09-11 |
+| `include/tracer_stencil/stencil_kernels.cuh` | sanitised-adaptation | `native-simulation-codebase` | M-09-04, M-09-05, M-09-06, M-09-07, M-09-08, M-09-09 |
+| `include/tracer_stencil/stencil_params.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-01, M-09-02, M-09-03 |
+| `src/reference.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-12, M-09-13, M-09-14 |
+| `tests/CMakeLists.txt` | sanitised-adaptation | `native-simulation-codebase` | M-09-27 |
+| `tests/cases.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-15, M-09-16, M-09-17, M-09-18, M-09-19 |
+| `tests/cases.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-15, M-09-16 |
+| `tests/cpu_reference_tests.cpp` | new | — | — |
+| `tests/gpu_parity_tests.cu` | sanitised-adaptation | `native-simulation-codebase` | M-09-20, M-09-21, M-09-22, M-09-23, M-09-24, M-09-25, M-09-26 |
+| `tests/portability_lint.cmake` | new | — | — |
+| `tests/reference_variant.cpp` | new | — | — |
+| `tests/reference_variant.hpp` | new | — | — |
+| `tests/run_gpu_suite.py` | sanitised-adaptation | `native-simulation-codebase` | M-09-29, M-09-30, M-09-31, M-09-32, M-09-33 |
+| `tests/test_support.hpp` | new | — | — |
+
+## 10-ts-neo4j-readonly-access (`10-ts-neo4j-readonly-access`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `README.md` | new | — | — |
+| `cypher/accepted/created-at-identifiers.cypher` | new | — | — |
+| `cypher/accepted/deleted-status-value.cypher` | new | — | — |
+| `cypher/accepted/dropped-and-merged-flags.cypher` | new | — | — |
+| `cypher/accepted/limit-cartesian-product.cypher` | new | — | — |
+| `cypher/accepted/limit-use-and-show.cypher` | new | — | — |
+| `cypher/accepted/reset-and-offset.cypher` | new | — | — |
+| `cypher/accepted/starts-with.cypher` | new | — | — |
+| `cypher/allowed/labelCounts.cypher` | new | — | — |
+| `cypher/allowed/labelNodeCount.cypher` | new | — | — |
+| `cypher/allowed/labels.cypher` | new | — | — |
+| `cypher/allowed/nodeCount.cypher` | new | — | — |
+| `cypher/allowed/nodesByElementIds.cypher` | new | — | — |
+| `cypher/allowed/ping.cypher` | new | — | — |
+| `cypher/allowed/relCount.cypher` | new | — | — |
+| `cypher/allowed/relationshipTypes.cypher` | new | — | — |
+| `cypher/allowed/showConstraints.cypher` | new | — | — |
+| `cypher/allowed/showDatabases.cypher` | new | — | — |
+| `cypher/allowed/showIndexes.cypher` | new | — | — |
+| `cypher/allowed/topLabels.cypher` | new | — | — |
+| `cypher/false-positive/backticked-call-target.cypher` | new | — | — |
+| `cypher/false-positive/builtin-namespaced-function.cypher` | new | — | — |
+| `cypher/false-positive/keyword-in-block-comment.cypher` | new | — | — |
+| `cypher/false-positive/keyword-in-line-comment.cypher` | new | — | — |
+| `cypher/false-positive/keyword-in-string.cypher` | new | — | — |
+| `cypher/false-positive/parameter-named-set.cypher` | new | — | — |
+| `cypher/false-positive/property-named-start.cypher` | new | — | — |
+| `cypher/false-positive/semicolon-in-string.cypher` | new | — | — |
+| `cypher/refused/backticked-function-name.cypher` | new | — | — |
+| `cypher/refused/call-commented-name.cypher` | new | — | — |
+| `cypher/refused/call-plugin-procedure.cypher` | new | — | — |
+| `cypher/refused/call-subquery.cypher` | new | — | — |
+| `cypher/refused/call-write-procedure.cypher` | new | — | — |
+| `cypher/refused/comment-adjacent-create.cypher` | new | — | — |
+| `cypher/refused/commented-function-name.cypher` | new | — | — |
+| `cypher/refused/concatenated-dynamic-cypher.cypher` | new | — | — |
+| `cypher/refused/create-node.cypher` | new | — | — |
+| `cypher/refused/deallocate-databases.cypher` | new | — | — |
+| `cypher/refused/detach-delete-mixed-case.cypher` | new | — | — |
+| `cypher/refused/enable-server.cypher` | new | — | — |
+| `cypher/refused/gql-insert.cypher` | new | — | — |
+| `cypher/refused/grant-access.cypher` | new | — | — |
+| `cypher/refused/line-comment-ends-at-newline.cypher` | new | — | — |
+| `cypher/refused/load-csv.cypher` | new | — | — |
+| `cypher/refused/merge-lower-case.cypher` | new | — | — |
+| `cypher/refused/optional-call-subquery.cypher` | new | — | — |
+| `cypher/refused/reallocate-databases.cypher` | new | — | — |
+| `cypher/refused/remove-label.cypher` | new | — | — |
+| `cypher/refused/rename-role.cypher` | new | — | — |
+| `cypher/refused/set-property.cypher` | new | — | — |
+| `cypher/refused/stop-database.cypher` | new | — | — |
+| `cypher/refused/string-literal-comment-inversion.cypher` | new | — | — |
+| `cypher/refused/terminate-transactions.cypher` | new | — | — |
+| `cypher/refused/two-statements.cypher` | new | — | — |
+| `src/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-13, M-10-14, M-10-15, M-10-16, M-10-17, M-10-29 |
+| `src/config.ts` | sanitised-adaptation | `ai-content-engine` | M-10-08, M-10-09, M-10-10, M-10-11, M-10-12 |
+| `src/guard.ts` | sanitised-adaptation | `ai-content-engine` | M-10-01, M-10-02, M-10-03, M-10-04, M-10-05 |
+| `src/index.ts` | new | — | — |
+| `src/probe.ts` | sanitised-adaptation | `ai-content-engine` | M-10-18, M-10-19, M-10-20, M-10-30 |
+| `src/registry.ts` | sanitised-adaptation | `ai-content-engine` | M-10-06, M-10-07 |
+| `test/helpers/corpus.ts` | new | — | — |
+| `test/helpers/fake-driver.ts` | sanitised-adaptation | `ai-content-engine` | M-10-21, M-10-22 |
+| `test/helpers/paths.ts` | new | — | — |
+| `test/mutation.test.ts` | new | — | — |
+| `test/scenarios.test.ts` | new | — | — |
+| `test/scenarios/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-26, M-10-27, M-10-28, M-10-31 |
+| `test/scenarios/config.ts` | new | — | — |
+| `test/scenarios/corpus.ts` | new | — | — |
+| `test/scenarios/guard.ts` | sanitised-adaptation | `ai-content-engine` | M-10-23, M-10-24, M-10-25 |
+| `test/scenarios/index.ts` | new | — | — |
+| `test/scenarios/lib.ts` | new | — | — |
+| `test/scenarios/probe.ts` | new | — | — |
+| `test/standalone.test.ts` | new | — | — |
+| `tsconfig.json` | new | — | — |
+
+## 11-ue5-pharmacokinetics-plugin (`11-ue5-pharmacokinetics-plugin`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `README.md` | new | — | — |
+| `core/CMakeLists.txt` | new | — | — |
+| `core/CMakePresets.json` | new | — | — |
+| `core/include/kinetics/one_compartment.hpp` | sanitised-adaptation | `unreal-game-project` | M-11-01, M-11-02, M-11-03, M-11-04, M-11-05, M-11-06 |
+| `core/src/one_compartment.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-07, M-11-08, M-11-09, M-11-10, M-11-11, M-11-12 |
+| `core/tests/CMakeLists.txt` | new | — | — |
+| `core/tests/analytic_checks.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-13, M-11-14, M-11-15, M-11-16 |
+| `core/tests/continuity_checks.cpp` | new | — | — |
+| `core/tests/main.cpp` | new | — | — |
+| `core/tests/mutation_controls.cpp` | new | — | — |
+| `core/tests/no_engine_includes.cmake` | new | — | — |
+| `core/tests/ode_checks.cpp` | new | — | — |
+| `core/tests/plugin_reuses_core.cmake` | new | — | — |
+| `core/tests/reference_ode.hpp` | new | — | — |
+| `core/tests/test_support.hpp` | new | — | — |
+| `plugin/Kinetics/Kinetics.uplugin` | new | — | — |
+| `plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs` | sanitised-adaptation | `unreal-game-project` | M-11-17, M-11-18, M-11-19 |
+| `plugin/Kinetics/Source/Kinetics/Private/KineticsCoreBridge.cpp` | new | — | — |
+| `plugin/Kinetics/Source/Kinetics/Private/KineticsLibrary.cpp` | new | — | — |
+| `plugin/Kinetics/Source/Kinetics/Private/KineticsModule.cpp` | new | — | — |
+| `plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h` | sanitised-adaptation | `unreal-game-project` | M-11-22, M-11-23, M-11-24, M-11-25 |
+| `plugin/Kinetics/Source/KineticsTests/KineticsTests.Build.cs` | sanitised-adaptation | `unreal-game-project` | M-11-20, M-11-21 |
+| `plugin/Kinetics/Source/KineticsTests/Private/KineticsTestsModule.cpp` | new | — | — |
+| `plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-26, M-11-27, M-11-28 |
+| `plugin/build_plugin.py` | new | — | — |
+
+## 12-py-sqlite-least-privilege (`12-py-sqlite-least-privilege`)
+
+| File | Classification | Origin | Modifications |
+| --- | --- | --- | --- |
+| `.gitignore` | new | — | — |
+| `README.md` | new | — | — |
+| `sql/migrations/0002_reservations.sql` | sanitised-adaptation | `python-data-engine` | M-12-16 |
+| `sql/role_queries.sql` | sanitised-adaptation | `python-data-engine` | M-12-17 |
+| `sql/schema.sql` | sanitised-adaptation | `python-data-engine` | M-12-15 |
+| `sqlguard/__init__.py` | new | — | — |
+| `sqlguard/authorizer.py` | sanitised-adaptation | `python-data-engine` | M-12-01, M-12-02, M-12-03, M-12-04, M-12-05, M-12-06, M-12-26 |
+| `sqlguard/connection.py` | sanitised-adaptation | `python-data-engine` | M-12-07, M-12-08, M-12-09, M-12-10, M-12-11, M-12-12, M-12-25 |
+| `sqlguard/migrations.py` | sanitised-adaptation | `python-data-engine` | M-12-13, M-12-14, M-12-27 |
+| `tests/__init__.py` | new | — | — |
+| `tests/run_tests.py` | new | — | — |
+| `tests/support.py` | new | — | — |
+| `tests/test_live_policies.py` | sanitised-adaptation | `python-data-engine` | M-12-20, M-12-21 |
+| `tests/test_migration_parser.py` | new | — | — |
+| `tests/test_mutation_controls.py` | new | — | — |
+| `tests/test_policy_tables.py` | sanitised-adaptation | `python-data-engine` | M-12-18, M-12-19 |
+| `tests/test_readonly_wal.py` | sanitised-adaptation | `python-data-engine` | M-12-22, M-12-23 |
+| `tests/test_settings_readback.py` | new | — | — |
+| `tests/test_statement_expiry.py` | sanitised-adaptation | `python-data-engine` | M-12-24 |
+
 ## Totals
 
 | Classification | Files |
 | --- | --- |
 | extracted-verbatim | 8 |
-| sanitised-adaptation | 43 |
-| new | 64 |
+| sanitised-adaptation | 87 |
+| new | 191 |

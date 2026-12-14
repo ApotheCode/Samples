@@ -1,0 +1,30 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 8,
+  "id": "08-ts-crash-safe-file-state",
+  "title": "Crash-safe file state for Node.js: atomic publish, cross-process file mutex, race-free stale-lock reclamation",
+  "kind": "isolated",
+  "languages": ["TypeScript"],
+  "disciplines": ["concurrency", "reliability engineering"],
+  "capabilities": {
+    "concurrency-and-parallelism": "S",
+    "reliability-engineering": "S",
+    "defensive-programming": "S",
+    "automated-testing": "S",
+    "systems-engineering": "M"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    { "tool": "node", "version": "24.18.x", "probe": ["node", "--version"] },
+    { "tool": "typescript", "version": "6.0.3", "recordFrom": "typecheck: the TypeScript compiler of the repository root devDependencies (../../node_modules/typescript)" }
+  ],
+  "steps": [
+    { "name": "test", "run": ["node", "--test", "--test-concurrency=1", "--test-reporter=tap", "test/*.test.ts"], "timeoutSec": 900,
+      "marker": "# fail 0", "forbid": ["not ok "], "tap": { "minTests": 51 } },
+    { "name": "typecheck", "run": ["node", "../../node_modules/typescript/bin/tsc", "-p", "tsconfig.json", "--extendedDiagnostics"], "timeoutSec": 300,
+      "marker": "Check time:" }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-09"] }
+}

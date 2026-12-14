@@ -1,0 +1,428 @@
+{
+  "package": "11-ue5-pharmacokinetics-plugin",
+  "files": [
+    {
+      "path": "core/include/kinetics/one_compartment.hpp",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-01",
+        "M-11-02",
+        "M-11-03",
+        "M-11-04",
+        "M-11-05",
+        "M-11-06"
+      ]
+    },
+    {
+      "path": "core/src/one_compartment.cpp",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-07",
+        "M-11-08",
+        "M-11-09",
+        "M-11-10",
+        "M-11-11",
+        "M-11-12"
+      ]
+    },
+    {
+      "path": "core/tests/analytic_checks.cpp",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-13",
+        "M-11-14",
+        "M-11-15",
+        "M-11-16"
+      ]
+    },
+    {
+      "path": "core/tests/test_support.hpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/main.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/continuity_checks.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/reference_ode.hpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/ode_checks.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/mutation_controls.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/no_engine_includes.cmake",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/plugin_reuses_core.cmake",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/CMakeLists.txt",
+      "classification": "new"
+    },
+    {
+      "path": "core/CMakeLists.txt",
+      "classification": "new"
+    },
+    {
+      "path": "core/CMakePresets.json",
+      "classification": "new",
+      "header": "manifest-only"
+    },
+    {
+      "path": "plugin/Kinetics/Kinetics.uplugin",
+      "classification": "new",
+      "header": "manifest-only"
+    },
+    {
+      "path": "plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-17",
+        "M-11-18",
+        "M-11-19"
+      ]
+    },
+    {
+      "path": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-22",
+        "M-11-23",
+        "M-11-24",
+        "M-11-25"
+      ]
+    },
+    {
+      "path": "plugin/Kinetics/Source/Kinetics/Private/KineticsLibrary.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "plugin/Kinetics/Source/Kinetics/Private/KineticsCoreBridge.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "plugin/Kinetics/Source/Kinetics/Private/KineticsModule.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "plugin/Kinetics/Source/KineticsTests/KineticsTests.Build.cs",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-20",
+        "M-11-21"
+      ]
+    },
+    {
+      "path": "plugin/Kinetics/Source/KineticsTests/Private/KineticsTestsModule.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "unreal-game-project"
+      ],
+      "modifications": [
+        "M-11-26",
+        "M-11-27",
+        "M-11-28"
+      ]
+    },
+    {
+      "path": "plugin/build_plugin.py",
+      "classification": "new"
+    },
+    {
+      "path": ".gitignore",
+      "classification": "new",
+      "header": "manifest-only"
+    },
+    {
+      "path": "README.md",
+      "classification": "new",
+      "header": "manifest-only"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-11-01",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "decoupling",
+      "description": "Replaced the engine header includes, reflection macros (structure and class declarations, property and function markup), engine name identifiers, engine containers and single-precision fields with plain C++17 structures of doubles and a pointer-and-count regimen.",
+      "reason": "Engine-agnostic core: the same header compiles in the standalone build and inside the engine module."
+    },
+    {
+      "id": "M-11-02",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "rename",
+      "description": "Identifiers renamed: product-specific to neutral (the parameter and dose structures, their fields and the namespace), in snake_case.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-11-03",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "sanitisation",
+      "description": "Removed the per-compound identifier, the per-compound parameter registry, the concentration-to-effect normaliser and the provider interface and model selector of the surrounding pipeline.",
+      "reason": "Scope and disclosure: they couple the model to a private pipeline; the kinetics do not use them."
+    },
+    {
+      "id": "M-11-04",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "api-change",
+      "description": "Added an explicit Status and Result for every call (fail closed with a reason instead of a silent 0), validate(), bateman_kernel(), one_minus_exp_neg_over_x(), peak(), auc_to_infinity() and status_name(). Every function is noexcept and allocates nothing.",
+      "reason": "Callers can tell a refusal from a true zero; the peak and AUC closed forms and the kernel are testable on their own; the core builds without exception support."
+    },
+    {
+      "id": "M-11-05",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "comment-edit",
+      "description": "Replaced the file comment, which named internal stages and decision records, with the model equations, the units, the continuity statement and an illustrative-sample notice. The superposition comment now states that absorption doses are superposed too.",
+      "reason": "Disclosure; accuracy (P11-D04)."
+    },
+    {
+      "id": "M-11-06",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "api-change",
+      "description": "Documented the changed semantics: a negative elapsed time means the dose has not been given (0), an absorption rate that is negative or not finite is refused, and every dose of a regimen is validated.",
+      "reason": "Documents the fixes for P11-D02 and P11-D03."
+    },
+    {
+      "id": "M-11-07",
+      "file": "core/src/one_compartment.cpp",
+      "type": "decoupling",
+      "description": "Replaced engine maths calls and the engine small-number constant with <cmath>, and single precision with double precision throughout.",
+      "reason": "Engine-agnostic core; double precision for rate constants of order 1e-5 per second and times of order 1e4 seconds."
+    },
+    {
+      "id": "M-11-08",
+      "file": "core/src/one_compartment.cpp",
+      "type": "defect-fix",
+      "description": "Replaced the branch on an absolute threshold of |ka - k| by a symmetric evaluation of the Bateman kernel, exp(-lo t) (1 - exp(-(hi - lo) t)) / (hi - lo), through expm1, with its two-term series 1 - x/2 below the dimensionless x = |ka - k| t < 1e-8, where the truncation error is below rounding.",
+      "reason": "Fixes P11-D01: the value is continuous across ka = k and keeps full precision at any time unit."
+    },
+    {
+      "id": "M-11-09",
+      "file": "core/src/one_compartment.cpp",
+      "type": "defect-fix",
+      "description": "A negative elapsed time returns 0 with status ok, instead of being clamped to t = 0.",
+      "reason": "Fixes P11-D02."
+    },
+    {
+      "id": "M-11-10",
+      "file": "core/src/one_compartment.cpp",
+      "type": "defect-fix",
+      "description": "Validation: an absorption rate that is negative or not finite, a dose amount that is negative or not finite, and a time that is not finite are refused with a status; the whole regimen is validated before any dose is summed; an elapsed time or a result that overflows is refused.",
+      "reason": "Fixes P11-D03; no input can make the model fall back silently to a different one."
+    },
+    {
+      "id": "M-11-11",
+      "file": "core/src/one_compartment.cpp",
+      "type": "sanitisation",
+      "description": "Removed the per-compound parameter registry (insert and lookup by identifier) and the provider-interface methods.",
+      "reason": "Scope and disclosure, as M-11-03."
+    },
+    {
+      "id": "M-11-12",
+      "file": "core/src/one_compartment.cpp",
+      "type": "api-change",
+      "description": "Added the peak in closed form (t_max through log1p, so it stays accurate as ka approaches k, and C_max = (D/V) exp(-k t_max)), the AUC D/(V k) and status names.",
+      "reason": "New analytic entry points, each checked against an independent computation in the tests."
+    },
+    {
+      "id": "M-11-13",
+      "file": "core/tests/analytic_checks.cpp",
+      "type": "test-adaptation",
+      "description": "Replaced the engine automation-test framework with the standalone check harness; kept the synthetic parameters (10 L, 100 mg, 1 h elimination half-life) and removed the compound identifiers.",
+      "reason": "Standalone C++17 tests."
+    },
+    {
+      "id": "M-11-14",
+      "file": "core/tests/analytic_checks.cpp",
+      "type": "test-adaptation",
+      "description": "Replaced the peak-value assertion, which recomputed the implementation's own formula and so could not detect a formula error, with hand-derived peaks (ka = 2k, ka = k, ka = k/2) and an independent golden-section maximisation of C(t).",
+      "reason": "The check is now independent of the implementation under test."
+    },
+    {
+      "id": "M-11-15",
+      "file": "core/tests/analytic_checks.cpp",
+      "type": "test-adaptation",
+      "description": "The negative-time expectation is now 0 (P11-D02); the fail-closed checks cover every invalid input class and status of every function.",
+      "reason": "Matches the fixed semantics and covers P11-D03."
+    },
+    {
+      "id": "M-11-16",
+      "file": "core/tests/analytic_checks.cpp",
+      "type": "test-adaptation",
+      "description": "Superposition is also checked for absorption regimens, for independence from dose order and for linearity; the provider and model-selector assertion is removed.",
+      "reason": "Covers P11-D04; the removed assertion tested an excluded interface."
+    },
+    {
+      "id": "M-11-17",
+      "file": "plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs",
+      "type": "sanitisation",
+      "description": "Module renamed; removed the dependency on a private module of the source project and on the JSON module, and the comments that named them.",
+      "reason": "Disclosure; the kinetics need neither."
+    },
+    {
+      "id": "M-11-18",
+      "file": "plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs",
+      "type": "decoupling",
+      "description": "Locates the engine-agnostic core (staged inside the plugin, or beside it in the repository), adds its include directories and maps the core's export hook to the module's export macro.",
+      "reason": "The plugin compiles the core's own sources instead of a copy."
+    },
+    {
+      "id": "M-11-19",
+      "file": "plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs",
+      "type": "build-config",
+      "description": "Requests precise floating-point semantics, which needs the module to use no precompiled header, and disables unity builds.",
+      "reason": "The engine's default on MSVC is /fp:fast, which permits value-changing rewrites of the core's arithmetic and finiteness checks."
+    },
+    {
+      "id": "M-11-20",
+      "file": "plugin/Kinetics/Source/KineticsTests/KineticsTests.Build.cs",
+      "type": "sanitisation",
+      "description": "Module renamed; removed the dependency on a private module of the source project; dependencies are private.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-11-21",
+      "file": "plugin/Kinetics/Source/KineticsTests/KineticsTests.Build.cs",
+      "type": "build-config",
+      "description": "Same floating-point mode, precompiled-header and unity settings as the runtime module.",
+      "reason": "Parity checks compare like with like."
+    },
+    {
+      "id": "M-11-22",
+      "file": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "type": "rename",
+      "description": "The parameter and dose structures and their fields renamed neutrally; their properties are double precision.",
+      "reason": "Disclosure; precision."
+    },
+    {
+      "id": "M-11-23",
+      "file": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "type": "sanitisation",
+      "description": "Removed the compound identifier, the concentration-to-effect normaliser, the per-compound object registry and the provider interface; the adapter is now a Blueprint function library of static pure functions.",
+      "reason": "Disclosure; a thin, stateless adapter over the core."
+    },
+    {
+      "id": "M-11-24",
+      "file": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "type": "api-change",
+      "description": "Added a status enumeration that mirrors the core's statuses one to one, and the peak and AUC functions.",
+      "reason": "Blueprint callers receive the refusal reason."
+    },
+    {
+      "id": "M-11-25",
+      "file": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "type": "comment-edit",
+      "description": "Removed internal stage and decision-record references; documented the units and the illustrative-sample notice.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-11-26",
+      "file": "plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp",
+      "type": "rename",
+      "description": "Test classes and test names renamed neutrally (Kinetics.OneCompartment.*).",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-11-27",
+      "file": "plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp",
+      "type": "test-adaptation",
+      "description": "Kept the simple automation-test structure and flags; replaced the self-referential peak check with the hand-derived regression values for P11-D01, and added a continuity test across ka = k and an adapter-to-core parity test, including the status mapping.",
+      "reason": "Independent reference values; covers the defect and the adapter."
+    },
+    {
+      "id": "M-11-28",
+      "file": "plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp",
+      "type": "sanitisation",
+      "description": "Removed the compound identifiers and the provider and model-selector assertion.",
+      "reason": "Disclosure; the interface is excluded."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P11-D01",
+      "origin": "unreal-game-project",
+      "files": [
+        "core/src/one_compartment.cpp"
+      ],
+      "description": "The absorption model selected its ka = k limit, (D/V) k t exp(-k t), whenever |ka - k| was below an absolute 1e-4 per second. Rate constants per second are usually far smaller than that, so the limit was used far outside its range: with a 4 h elimination half-life and ka = 2k the concentration at t_max was 3.466 mg/L instead of 5 (D/(2V)), and the value jumped where |ka - k| crossed 1e-4. The port evaluates the kernel without a threshold on ka - k (M-11-08). Regression checks: the ka = 2k identity over half-lives from 1 s to 30 days, the 4 h case, no jump across the old threshold, and the ODE cross-check; the source's logic is kept as a mutant that these checks must reject.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "core/tests/continuity_checks.cpp"
+    },
+    {
+      "id": "P11-D02",
+      "origin": "unreal-game-project",
+      "files": [
+        "core/src/one_compartment.cpp"
+      ],
+      "description": "The single-dose function clamped a negative time to t = 0 and so returned the full initial concentration before the dose was given, while the multi-dose function excluded doses in the future. A single dose therefore had two different pre-dose values. Both now treat a dose that has not been given as contributing 0.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "core/tests/analytic_checks.cpp"
+    },
+    {
+      "id": "P11-D03",
+      "origin": "unreal-game-project",
+      "files": [
+        "core/src/one_compartment.cpp"
+      ],
+      "description": "An absorption rate that was negative or not finite was silently treated as an IV bolus (a different model) while invalid volumes and elimination rates were refused, and the multi-dose function did not validate dose amounts, so a negative dose could cancel others. Every such input is now refused with a status.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "core/tests/analytic_checks.cpp"
+    },
+    {
+      "id": "P11-D04",
+      "origin": "unreal-game-project",
+      "files": [
+        "core/include/kinetics/one_compartment.hpp"
+      ],
+      "description": "The superposition function was documented with the IV-bolus formula, while its implementation also superposed absorption doses. The documentation now matches the implementation, and a test checks absorption regimens against time-shifted single doses.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "core/tests/analytic_checks.cpp"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "unreal-game-project",
+      "count": 2,
+      "reason": "Read for context but not used: pipeline scaffolding (a provider interface and model selector) and the original plugin descriptor, which names private modules; the plugin descriptor here is freshly written."
+    },
+    {
+      "origin": "unreal-game-project",
+      "count": 3,
+      "reason": "Not read: out of scope (an integration test coupled to proprietary models, and an optional pharmacodynamic stage)."
+    }
+  ]
+}

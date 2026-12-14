@@ -41,7 +41,7 @@
 //          [--skip-npm] [--only <sample id>] [--min-pipeline-tests <n>]
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync, mkdtempSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, mkdtempSync, realpathSync } from "node:fs";
 import { join, resolve, sep, dirname, basename } from "node:path";
 import { tmpdir, platform, arch, release } from "node:os";
 import { createHash } from "node:crypto";
@@ -197,6 +197,14 @@ function hostCapabilities() {
   const caps = hostPlatforms({ platform: platform(), arch: arch() });
   if (ok("nvidia-smi", ["-L"])) caps.add("cuda-gpu");
   if (ok("docker", ["info"])) caps.add("docker");
+  // A CUDA toolkit new enough for the current GPU generations (nvcc release 12.8 or later).
+  const nv = spawnSync("nvcc", ["--version"], { encoding: "utf8", timeout: 15000, windowsHide: true });
+  const rel = /release (\d+)\.(\d+)/.exec(nv.stdout ?? "");
+  if (nv.status === 0 && rel && (Number(rel[1]) > 12 || (Number(rel[1]) === 12 && Number(rel[2]) >= 8))) caps.add("cuda-toolkit");
+  // An installed Unreal Engine 5 (<ProgramFiles>/Epic Games/UE_5.x with RunUAT.bat).
+  const epic = process.env.ProgramFiles ? join(process.env.ProgramFiles, "Epic Games") : null;
+  if (epic && existsSync(epic) && readdirSync(epic).some((d) => /^UE_5\.\d+$/.test(d) && existsSync(join(epic, d, "Engine", "Build", "BatchFiles", "RunUAT.bat"))))
+    caps.add("unreal-engine");
   return caps;
 }
 

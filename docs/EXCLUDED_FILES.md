@@ -59,10 +59,52 @@ Files never considered are not counted. The source projects hold far more materi
 | `ai-content-engine` | 1 | Only the generic canonicaliser cases were taken; the remainder tests proprietary business logic. |
 | `ai-content-engine` | 1 | Only the comparator and key-order cases were taken; the remainder tests proprietary business logic. |
 
+## Assessed for 06-py-decimal-money-kernel
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `python-application-codebase` | 1 | Two market-specific price-increment tables (venue and regulator reference data with external citations) were not taken; the generic schedule mechanism was. |
+
 ## Assessed for 07-cpp-spherical-lattice-noise
 
 | Origin | Files | Reason |
 | --- | --- | --- |
 | `native-simulation-codebase` | 2 | Only the two hashing functions the noise uses were taken; the remainder is product-specific (seed derivation, identifiers) or unused here. |
 
-Total: 74 assessed source files excluded.
+## Assessed for 08-ts-crash-safe-file-state
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `ai-content-engine` | 2 | A product-specific per-resource operation lock and its tests; its race scenarios were retargeted at the file mutex. |
+| `ai-content-engine` | 1 | A project-root path helper; the library takes absolute paths from its caller instead. |
+| `ai-content-engine` | 2 | The project's own test runner and test harness; node:test replaces them. |
+
+## Assessed for 09-cuda-deterministic-stencil
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `native-simulation-codebase` | 1 | The production driver of the kernels was read for context only; none of its code is included. |
+
+## Assessed for 10-ts-neo4j-readonly-access
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `ai-content-engine` | 6 | Report builders, report rendering and lead discovery tied to the source project's domain, and their tests. |
+| `ai-content-engine` | 1 | The source module's barrel, which also exports the excluded domain modules; a new barrel replaces it. |
+| `ai-content-engine` | 2 | The project's environment loader and test harness, which the adapted files import; an explicit environment map and node:test replace them. Not read. |
+
+## Assessed for 11-ue5-pharmacokinetics-plugin
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `unreal-game-project` | 2 | Read for context but not used: pipeline scaffolding (a provider interface and model selector) and the original plugin descriptor, which names private modules; the plugin descriptor here is freshly written. |
+| `unreal-game-project` | 3 | Not read: out of scope (an integration test coupled to proprietary models, and an optional pharmacodynamic stage). |
+
+## Assessed for 12-py-sqlite-least-privilege
+
+| Origin | Files | Reason |
+| --- | --- | --- |
+| `python-data-engine` | 1 | Only the settings read-back and the connection-opening order were taken; the remainder is product-specific (schema manifests, locking, repository and library pinning, opening checks). |
+| `python-data-engine` | 2 | Policies and tests that exist only for the source's data model were not taken. |
+
+Total: 98 assessed source files excluded.

@@ -22,6 +22,8 @@ export const TEXT_EXT = new Set([
   ".java", ".kt", ".gradle", ".xml", ".properties",
   // .NET
   ".cs", ".csproj", ".props", ".sln",
+  // Unreal Engine plugin descriptor (JSON)
+  ".uplugin",
   // SQL and Cypher
   ".sql", ".cypher", ".cql",
   // shell and misc

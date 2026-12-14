@@ -20,11 +20,12 @@ export const CAPABILITIES = new Set([
   "performance-optimisation", "infrastructure-automation", "game-development",
 ]);
 export const MARKS = new Set(["S", "M", "W"]);
-export const LANG_CODES = new Set(["ts", "py", "cpp", "cuda", "pwsh", "java", "cs", "sql", "cypher"]);
+export const LANG_CODES = new Set(["ts", "py", "cpp", "cuda", "pwsh", "java", "cs", "sql", "cypher", "ue5"]);
 export const KINDS = new Set(["npm", "isolated"]);
 export const PLATFORMS = new Set(["windows-x64", "linux-x64", "any"]);
 export const NETWORK = new Set(["none", "install-only", "declared"]);
-const ID = /^(\d{2})-([a-z]+)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// The language code may contain digits after its first letter (for example "ue5").
+const ID = /^(\d{2})-([a-z][a-z0-9]*)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LEGACY_NPM_ID = /^(\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function loadCatalog(root) {

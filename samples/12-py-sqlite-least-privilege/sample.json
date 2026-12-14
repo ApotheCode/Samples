@@ -1,0 +1,40 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 12,
+  "id": "12-py-sqlite-least-privilege",
+  "title": "Least-privilege SQLite connections: deny-by-default authorizer policies per role",
+  "kind": "isolated",
+  "languages": ["Python", "SQL"],
+  "disciplines": ["database security", "defensive programming"],
+  "capabilities": {
+    "database-architecture": "S",
+    "defensive-programming": "S",
+    "automated-testing": "S",
+    "reliability-engineering": "M",
+    "debugging": "W"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    {
+      "tool": "python314",
+      "version": "3.14.x",
+      "probe": ["py", "-3.14", "-I", "-c", "import sys, sqlite3; print(sys.version.split()[0], 'with SQLite', sqlite3.sqlite_version); print(sys.executable)"],
+      "resolve": "its sys.executable (last line) becomes @python314"
+    },
+    {
+      "tool": "python312",
+      "version": "3.12.x",
+      "probe": ["py", "-3.12", "-I", "-c", "import sys, sqlite3; print(sys.version.split()[0], 'with SQLite', sqlite3.sqlite_version); print(sys.executable)"],
+      "resolve": "its sys.executable (last line) becomes @python312"
+    }
+  ],
+  "steps": [
+    { "name": "test-python-3.14", "run": ["@python314", "-I", "-B", "tests/run_tests.py"], "timeoutSec": 600,
+      "marker": "SQLGUARD-TESTS-OK ran=66 python=3.14", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] },
+    { "name": "test-python-3.12", "run": ["@python312", "-I", "-B", "tests/run_tests.py"], "timeoutSec": 600,
+      "marker": "SQLGUARD-TESTS-OK ran=66 python=3.12", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-04", "LL-05", "LL-09"] }
+}

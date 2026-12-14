@@ -1,0 +1,54 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 9,
+  "id": "09-cuda-deterministic-stencil",
+  "title": "Deterministic CUDA advection-diffusion stencil with a serial reference",
+  "kind": "isolated",
+  "languages": ["CUDA C++17", "C++17", "Python", "CMake"],
+  "disciplines": ["GPU computing", "numerical methods", "scientific computing"],
+  "capabilities": {
+    "gpu-computing": "S",
+    "determinism-and-reproducibility": "S",
+    "automated-testing": "S",
+    "numerical-methods": "M",
+    "concurrency-and-parallelism": "M",
+    "scientific-computing": "M",
+    "defensive-programming": "M",
+    "debugging": "M"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    { "tool": "cmake", "version": "3.31.4", "probe": ["cmake", "--version"] },
+    { "tool": "visual-studio", "version": "17.14.x", "probe": ["${ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe", "-latest", "-version", "[17.0,18.0)", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "catalog_productDisplayVersion"] },
+    { "tool": "msvc", "version": "19.44.x", "recordFrom": "configure-cpu: 'The CXX compiler identification is MSVC'" },
+    { "tool": "nvcc", "version": "12.8.x", "optional": true, "probe": ["nvcc", "--version"], "recordFrom": "configure-cuda: 'The CUDA compiler identification is NVIDIA'" },
+    {
+      "tool": "python",
+      "version": "3.14.x || 3.12.x",
+      "probe": [
+        ["py", "-3.14", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"],
+        ["py", "-3.12", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"]
+      ],
+      "resolve": "first probe that succeeds; its sys.executable becomes @python"
+    }
+  ],
+  "steps": [
+    { "name": "configure-cpu", "run": ["cmake", "--preset", "cpu"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-cpu", "run": ["cmake", "--build", "--preset", "cpu", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/cpu/tests/Release/cpu_reference_tests.exe"] },
+    { "name": "test-cpu", "run": ["ctest", "--preset", "cpu", "--no-tests=error"], "timeoutSec": 900, "expectedTests": 6,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "configure-cuda", "requires": ["cuda-gpu", "cuda-toolkit"], "run": ["cmake", "--preset", "cuda"], "timeoutSec": 600, "marker": "-- Generating done" },
+    { "name": "build-cuda", "requires": ["cuda-gpu", "cuda-toolkit"], "run": ["cmake", "--build", "--preset", "cuda", "--clean-first"], "timeoutSec": 1800,
+      "expects": ["build/cuda/tests/Release/gpu_parity_tests.exe", "build/cuda/tests/Release/cpu_reference_tests.exe"] },
+    { "name": "test-cuda", "requires": ["cuda-gpu", "cuda-toolkit"], "run": ["ctest", "--preset", "cuda", "--no-tests=error"], "timeoutSec": 1800, "expectedTests": 7,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "mutation-round", "requires": ["cuda-gpu", "cuda-toolkit"], "run": ["@python", "-I", "tests/run_gpu_suite.py", "mutate", "--repeats", "3"], "timeoutSec": 3600,
+      "marker": "MUTATION-ROUND-OK", "forbid": ["PROBLEM:"], "expects": ["build/cuda-mutants/mutation-results.json"] },
+    { "name": "compute-sanitizer", "requires": ["cuda-gpu", "cuda-toolkit"], "run": ["@python", "-I", "tests/run_gpu_suite.py", "sanitize", "--build-dir", "build/cuda"], "timeoutSec": 3600,
+      "marker": "SANITIZER-ROUND-OK", "forbid": ["PROBLEM:"], "expects": ["build/cuda/sanitizer-results.json"] }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-03", "LL-05", "LL-07", "LL-09", "LL-14", "LL-16"] }
+}

@@ -1,0 +1,666 @@
+{
+  "package": "10-ts-neo4j-readonly-access",
+  "files": [
+    {
+      "path": "src/guard.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-01",
+        "M-10-02",
+        "M-10-03",
+        "M-10-04",
+        "M-10-05"
+      ]
+    },
+    {
+      "path": "src/registry.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-06",
+        "M-10-07"
+      ]
+    },
+    {
+      "path": "src/config.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-08",
+        "M-10-09",
+        "M-10-10",
+        "M-10-11",
+        "M-10-12"
+      ]
+    },
+    {
+      "path": "src/adapter.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-13",
+        "M-10-14",
+        "M-10-15",
+        "M-10-16",
+        "M-10-17",
+        "M-10-29"
+      ]
+    },
+    {
+      "path": "src/probe.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-18",
+        "M-10-19",
+        "M-10-20",
+        "M-10-30"
+      ]
+    },
+    {
+      "path": "test/helpers/fake-driver.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-21",
+        "M-10-22"
+      ]
+    },
+    {
+      "path": "test/scenarios/guard.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-23",
+        "M-10-24",
+        "M-10-25"
+      ]
+    },
+    {
+      "path": "test/scenarios/adapter.ts",
+      "classification": "sanitised-adaptation",
+      "origins": [
+        "ai-content-engine"
+      ],
+      "modifications": [
+        "M-10-26",
+        "M-10-27",
+        "M-10-28",
+        "M-10-31"
+      ]
+    },
+    {
+      "path": "src/index.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios/lib.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios/index.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios/corpus.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios/config.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios/probe.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/helpers/corpus.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/helpers/paths.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/scenarios.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/mutation.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "test/standalone.test.ts",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/labelCounts.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/labelNodeCount.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/labels.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/nodeCount.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/nodesByElementIds.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/ping.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/relCount.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/relationshipTypes.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/showConstraints.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/showDatabases.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/showIndexes.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/allowed/topLabels.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/created-at-identifiers.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/deleted-status-value.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/dropped-and-merged-flags.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/limit-cartesian-product.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/limit-use-and-show.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/reset-and-offset.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/accepted/starts-with.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/backticked-function-name.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/call-commented-name.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/call-plugin-procedure.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/call-subquery.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/call-write-procedure.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/comment-adjacent-create.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/commented-function-name.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/concatenated-dynamic-cypher.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/create-node.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/deallocate-databases.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/detach-delete-mixed-case.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/enable-server.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/gql-insert.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/grant-access.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/line-comment-ends-at-newline.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/load-csv.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/merge-lower-case.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/optional-call-subquery.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/reallocate-databases.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/remove-label.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/rename-role.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/set-property.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/stop-database.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/string-literal-comment-inversion.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/terminate-transactions.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/refused/two-statements.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/backticked-call-target.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/builtin-namespaced-function.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/keyword-in-block-comment.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/keyword-in-line-comment.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/keyword-in-string.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/parameter-named-set.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/property-named-start.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "cypher/false-positive/semicolon-in-string.cypher",
+      "classification": "new"
+    },
+    {
+      "path": "tsconfig.json",
+      "classification": "new"
+    },
+    {
+      "path": ".gitignore",
+      "classification": "new",
+      "header": "manifest-only"
+    },
+    {
+      "path": "README.md",
+      "classification": "new",
+      "header": "manifest-only"
+    }
+  ],
+  "modifications": [
+    {
+      "id": "M-10-01",
+      "file": "src/guard.ts",
+      "type": "comment-edit",
+      "description": "Rewrote the file comment: removed the product name; added the namespaced-function layer and stated that the server-side READ access mode and the role's privileges are the real boundary, the lexical layers being defence in depth.",
+      "reason": "Disclosure; accuracy about what the guard can and cannot guarantee."
+    },
+    {
+      "id": "M-10-02",
+      "file": "src/guard.ts",
+      "type": "defect-fix",
+      "description": "Added INSERT, RENAME, ENABLE, DEALLOCATE and REALLOCATE to the blocked keywords, with a comment that the list is not proved complete.",
+      "reason": "Fixes P10-D01."
+    },
+    {
+      "id": "M-10-03",
+      "file": "src/guard.ts",
+      "type": "defect-fix",
+      "description": "Added an allowlist check for namespaced function invocations (a.b(...)), tolerant of backtick-quoted segments and of whitespace and comments around the dots, with an empty default allowlist; added a maximum query length that bounds the cost of the scan.",
+      "reason": "Fixes P10-D02; the length bound keeps the added pattern's worst case small."
+    },
+    {
+      "id": "M-10-04",
+      "file": "src/guard.ts",
+      "type": "api-change",
+      "description": "Exported BLOCKED_KEYWORDS, ALLOWED_PROCEDURES, ALLOWED_FUNCTIONS and MAX_QUERY_CHARS.",
+      "reason": "Lets the tests check every keyword in both directions and the length bound."
+    },
+    {
+      "id": "M-10-05",
+      "file": "src/guard.ts",
+      "type": "refactor",
+      "description": "Keyword patterns are compiled once at module load instead of on every call; a non-null assertion became a defaulted access; behaviour is otherwise unchanged.",
+      "reason": "Clarity and a small constant-factor saving."
+    },
+    {
+      "id": "M-10-06",
+      "file": "src/registry.ts",
+      "type": "sanitisation",
+      "description": "Replaced three domain-specific entries (which named domain labels and properties and encoded the naming rules of one database) with three generic parameterised entries that cover the same parameter types: string, int and string[]. The nine schema-introspection entries are unchanged.",
+      "reason": "Disclosure; the parameter marshalling remains fully exercised."
+    },
+    {
+      "id": "M-10-07",
+      "file": "src/registry.ts",
+      "type": "comment-edit",
+      "description": "Removed the domain-specific comment and a server version string; documented the corpus invariant and that database-controlled text is passed only as a parameter.",
+      "reason": "Disclosure; the corpus invariant is enforced by a test."
+    },
+    {
+      "id": "M-10-08",
+      "file": "src/config.ts",
+      "type": "decoupling",
+      "description": "The project's environment loader was replaced by an explicit environment-map parameter, and the profile list is supplied by the caller instead of a hard-coded table.",
+      "reason": "Standalone and testable without mutating the process environment."
+    },
+    {
+      "id": "M-10-09",
+      "file": "src/config.ts",
+      "type": "sanitisation",
+      "description": "Removed the hard-coded profile table (named corpora and database names), two product-specific limits and an alternative user-name variable; environment keys were renamed to a neutral GRAPH_ prefix.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-10-10",
+      "file": "src/config.ts",
+      "type": "api-change",
+      "description": "Added readBoundedInt (strict decimal parsing, clamping, warnings by key name only, never by value) and profile-id validation; GraphConfig gained a warnings list.",
+      "reason": "The source's numeric validation lived in the excluded loader; it is restated here as explicit, tested behaviour."
+    },
+    {
+      "id": "M-10-11",
+      "file": "src/config.ts",
+      "type": "comment-edit",
+      "description": "Removed internal attribution comments containing a host path, and a reference to the excluded loader.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-10-12",
+      "file": "src/config.ts",
+      "type": "defect-fix",
+      "description": "toDiagnostic catches any exception raised while reading the thrown value and returns a fixed diagnostic.",
+      "reason": "Fixes P10-D04."
+    },
+    {
+      "id": "M-10-13",
+      "file": "src/adapter.ts",
+      "type": "decoupling",
+      "description": "Removed the default lazy import of the driver package; moduleLoader is now a required option.",
+      "reason": "The sample has no dependency; the README shows the loader for the official driver."
+    },
+    {
+      "id": "M-10-14",
+      "file": "src/adapter.ts",
+      "type": "comment-edit",
+      "description": "Removed the product name, internal process wording and internal attribution comments containing host paths.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-10-15",
+      "file": "src/adapter.ts",
+      "type": "defect-fix",
+      "description": "The registry lookup and the unknown-parameter check use own-property tests (Object.hasOwn).",
+      "reason": "Fixes P10-D03."
+    },
+    {
+      "id": "M-10-16",
+      "file": "src/adapter.ts",
+      "type": "sanitisation",
+      "description": "Health reasons name the neutral environment keys.",
+      "reason": "Disclosure; matches M-10-09."
+    },
+    {
+      "id": "M-10-17",
+      "file": "src/adapter.ts",
+      "type": "refactor",
+      "description": "Non-null assertions on profile fields (already guarded by available()) became defaulted accesses; imports carry the .ts extension for Node's type stripping; the executeRead call is on one line.",
+      "reason": "Strict type checking without assertions; Node runs the sources directly."
+    },
+    {
+      "id": "M-10-18",
+      "file": "src/probe.ts",
+      "type": "sanitisation",
+      "description": "Removed content-signal detection (domain label sets, domain probe terms and the domain count query it used) and its result field.",
+      "reason": "Disclosure; the generic probe logic is kept whole."
+    },
+    {
+      "id": "M-10-19",
+      "file": "src/probe.ts",
+      "type": "comment-edit",
+      "description": "Removed product-specific operator advice and example database names; the did-you-mean comment uses a neutral example.",
+      "reason": "Disclosure."
+    },
+    {
+      "id": "M-10-20",
+      "file": "src/probe.ts",
+      "type": "api-change",
+      "description": "The failure classifier is exported as classifyConnectionError and returns 'error' when reading the error code throws; non-null assertions became defaulted accesses.",
+      "reason": "Directly testable; the reporting boundary cannot throw from classification."
+    },
+    {
+      "id": "M-10-21",
+      "file": "test/helpers/fake-driver.ts",
+      "type": "test-adaptation",
+      "description": "The fake driver moved out of the adapter test into a shared helper; the project test harness was replaced by node:assert; a named research database and a server version became neutral values.",
+      "reason": "Shared by the adapter and probe scenarios; disclosure."
+    },
+    {
+      "id": "M-10-22",
+      "file": "test/helpers/fake-driver.ts",
+      "type": "test-adaptation",
+      "description": "The simulated transient failure now happens after the first attempt's work callback has completed (a failed commit), so state kept outside the callback would be duplicated; traps were added for write and explicit transactions, the deprecated read transaction and executeQuery; the module loads are counted.",
+      "reason": "The retry test can now detect the defect it is named after (shown by a mutant)."
+    },
+    {
+      "id": "M-10-23",
+      "file": "test/scenarios/guard.ts",
+      "type": "test-adaptation",
+      "description": "The tests became scenarios that take the library as a parameter, using node:assert; named research databases became neutral names.",
+      "reason": "The same checks run against the real modules and against mutants; disclosure."
+    },
+    {
+      "id": "M-10-24",
+      "file": "test/scenarios/guard.ts",
+      "type": "test-adaptation",
+      "description": "Added: every blocked keyword rejected in three letter cases and accepted inside longer identifiers; the P10-D01 and P10-D02 regressions; a decoy CALL inside a string; the length bound and a scan-cost check on adversarial inputs; the error message format.",
+      "reason": "Every guard decision is tested in both directions."
+    },
+    {
+      "id": "M-10-25",
+      "file": "test/scenarios/guard.ts",
+      "type": "test-adaptation",
+      "description": "Registry invariants strengthened: a multi-row LIMIT must end the query, single-row entries are checked by construction, declared parameters must equal the parameters used, and LIMIT parameters must be int; the domain single-row list was replaced.",
+      "reason": "The invariants match what the adapter relies on."
+    },
+    {
+      "id": "M-10-26",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "Neutral profile and database names; queries retargeted from the domain entries to the generic parameterised entries; node:assert scenarios taking the library as a parameter.",
+      "reason": "Disclosure; matches M-10-06."
+    },
+    {
+      "id": "M-10-27",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "Strengthened: forbidden-call traps cover writes and explicit transactions; the retry test asserts the callback really re-ran; clamping covers the lower bound, fractions and a missing value; truncation at exactly maxRows; the driver error propagates unchanged; the module loads lazily and once; the P10-D03 regressions.",
+      "reason": "Each adapter decision is guarded by a check that a mutant fails."
+    },
+    {
+      "id": "M-10-28",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "The unconfigured-profile test uses an explicit empty environment map instead of temporarily unsetting process environment variables; a value-normalisation test was added.",
+      "reason": "No shared process state in tests."
+    },
+    {
+      "id": "M-10-29",
+      "file": "src/adapter.ts",
+      "type": "refactor",
+      "description": "Parameter checking was split into a pure validation pass (types, unknown names, array caps, integer clamping), which now runs before the driver module loads, and a marshalling pass that applies the driver's int() afterwards.",
+      "reason": "A call refused for a malformed or unknown parameter no longer loads the driver module, so every refusal happens before any driver I/O, as documented."
+    },
+    {
+      "id": "M-10-30",
+      "file": "src/probe.ts",
+      "type": "defect-fix",
+      "description": "SHOW DATABASES rows are merged by database name: a database is online if any row reports it online, and offline only if no row does.",
+      "reason": "Fixes P10-D05."
+    },
+    {
+      "id": "M-10-31",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "Added a scenario that, on fresh adapters, refuses an empty string, a non-array and an unknown parameter and asserts that no driver module, driver or session was created, with a positive control.",
+      "reason": "Guards M-10-29 (shown by a mutant)."
+    }
+  ],
+  "defects": [
+    {
+      "id": "P10-D01",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/guard.ts"
+      ],
+      "description": "The keyword list missed GQL-style INSERT, which recent server releases accept as a synonym of CREATE, and the administration verbs RENAME, ENABLE, DEALLOCATE and REALLOCATE, which have no CREATE, ALTER or DROP prefix. Such text passed the lexical layer; the server-side READ access mode still applied. The words are now blocked.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/guard.ts"
+    },
+    {
+      "id": "P10-D02",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/guard.ts"
+      ],
+      "description": "Procedures were allowlisted but namespaced functions were not checked. A plugin function that evaluates a Cypher string, given a string assembled by concatenation, contains no blocked keyword as a whole word, so it passed the lexical layer (the server-side READ access mode still applied). Namespaced invocations are now allowlisted, with an empty default list.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/guard.ts"
+    },
+    {
+      "id": "P10-D03",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/adapter.ts"
+      ],
+      "description": "The registry lookup and the unknown-parameter check followed the prototype chain. A parameter named constructor or toString was silently accepted and dropped instead of being rejected as unknown, and a query name such as toString was rejected only incidentally, with a misleading reason. Both now test own properties.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/adapter.ts"
+    },
+    {
+      "id": "P10-D04",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/config.ts"
+      ],
+      "description": "The diagnostic choke-point could itself throw, inside the catch blocks that call it, when the thrown value had no string conversion (a null-prototype object) or a throwing property getter. It now returns a fixed diagnostic.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/config.ts"
+    },
+    {
+      "id": "P10-D05",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/probe.ts"
+      ],
+      "description": "The probe classified SHOW DATABASES rows one by one. In a cluster the command returns one row per hosting server, so a database with one member still starting appeared in both the online and the offline lists, and because the offline check runs first, the probe reported a database that was serving reads as offline. Rows are now merged by name.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/probe.ts"
+    }
+  ],
+  "excluded": [
+    {
+      "origin": "ai-content-engine",
+      "count": 6,
+      "reason": "Report builders, report rendering and lead discovery tied to the source project's domain, and their tests."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 1,
+      "reason": "The source module's barrel, which also exports the excluded domain modules; a new barrel replaces it."
+    },
+    {
+      "origin": "ai-content-engine",
+      "count": 2,
+      "reason": "The project's environment loader and test harness, which the adapted files import; an explicit environment map and node:test replace them. Not read."
+    }
+  ]
+}

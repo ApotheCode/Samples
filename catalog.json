@@ -6,6 +6,12 @@
     { "number": 2, "id": "02-ai-request-validation", "path": "packages/02-ai-request-validation", "kind": "npm", "languages": ["TypeScript"] },
     { "number": 3, "id": "03-reliable-api-integration", "path": "packages/03-reliable-api-integration", "kind": "npm", "languages": ["TypeScript"] },
     { "number": 4, "id": "04-deterministic-processing", "path": "packages/04-deterministic-processing", "kind": "npm", "languages": ["TypeScript"] },
-    { "number": 7, "id": "07-cpp-spherical-lattice-noise", "path": "samples/07-cpp-spherical-lattice-noise", "kind": "isolated", "languages": ["C++17", "Python"] }
+    { "number": 6, "id": "06-py-decimal-money-kernel", "path": "samples/06-py-decimal-money-kernel", "kind": "isolated", "languages": ["Python"] },
+    { "number": 7, "id": "07-cpp-spherical-lattice-noise", "path": "samples/07-cpp-spherical-lattice-noise", "kind": "isolated", "languages": ["C++17", "Python"] },
+    { "number": 8, "id": "08-ts-crash-safe-file-state", "path": "samples/08-ts-crash-safe-file-state", "kind": "isolated", "languages": ["TypeScript"] },
+    { "number": 9, "id": "09-cuda-deterministic-stencil", "path": "samples/09-cuda-deterministic-stencil", "kind": "isolated", "languages": ["CUDA C++17", "C++17", "Python", "CMake"] },
+    { "number": 10, "id": "10-ts-neo4j-readonly-access", "path": "samples/10-ts-neo4j-readonly-access", "kind": "isolated", "languages": ["TypeScript", "Cypher"] },
+    { "number": 11, "id": "11-ue5-pharmacokinetics-plugin", "path": "samples/11-ue5-pharmacokinetics-plugin", "kind": "isolated", "languages": ["C++17", "C#", "Python"] },
+    { "number": 12, "id": "12-py-sqlite-least-privilege", "path": "samples/12-py-sqlite-least-privilege", "kind": "isolated", "languages": ["Python", "SQL"] }
   ]
 }

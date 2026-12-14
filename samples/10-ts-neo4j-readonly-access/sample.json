@@ -1,0 +1,30 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 10,
+  "id": "10-ts-neo4j-readonly-access",
+  "title": "Read-only Neo4j access layer: Cypher allowlist registry, mutation guard and managed read transactions",
+  "kind": "isolated",
+  "languages": ["TypeScript", "Cypher"],
+  "disciplines": ["database access", "defence in depth"],
+  "capabilities": {
+    "defensive-programming": "S",
+    "automated-testing": "S",
+    "database-architecture": "M",
+    "reliability-engineering": "M",
+    "graph-processing": "W"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    { "tool": "node", "version": "24.18.x", "probe": ["node", "--version"] },
+    { "tool": "typescript", "version": "6.0.3", "recordFrom": "typecheck: the TypeScript compiler of the repository root devDependencies (../../node_modules/typescript)" }
+  ],
+  "steps": [
+    { "name": "test", "run": ["node", "--test", "--test-concurrency=1", "--test-reporter=tap", "test/*.test.ts"], "timeoutSec": 600,
+      "marker": "# fail 0", "forbid": ["not ok "], "tap": { "minTests": 72 } },
+    { "name": "typecheck", "run": ["node", "../../node_modules/typescript/bin/tsc", "-p", "tsconfig.json", "--extendedDiagnostics"], "timeoutSec": 300,
+      "marker": "Check time:" }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-09"] }
+}

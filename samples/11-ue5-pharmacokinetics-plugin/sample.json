@@ -1,0 +1,56 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 11,
+  "id": "11-ue5-pharmacokinetics-plugin",
+  "title": "Unreal Engine 5 plugin over an engine-agnostic one-compartment kinetics core",
+  "kind": "isolated",
+  "languages": ["C++17", "C#", "Python"],
+  "disciplines": ["numerical methods", "game engine integration"],
+  "capabilities": {
+    "numerical-methods": "S",
+    "software-architecture": "S",
+    "defensive-programming": "M",
+    "automated-testing": "S",
+    "simulation-and-modelling": "M",
+    "game-development": "M",
+    "debugging": "M"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    { "tool": "cmake", "version": "3.31.4", "probe": ["cmake", "--version"] },
+    { "tool": "visual-studio", "version": "17.14.x", "probe": ["${ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe", "-latest", "-version", "[17.0,18.0)", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "catalog_productDisplayVersion"] },
+    { "tool": "msvc", "version": "19.44.x", "recordFrom": "configure-msvc: 'The CXX compiler identification is MSVC'" },
+    { "tool": "clang-cl", "version": "19.1.7", "probe": ["clang-cl", "--version"], "recordFrom": "configure-clang: 'The CXX compiler identification is Clang'" },
+    {
+      "tool": "python",
+      "version": "3.14.x || 3.12.x",
+      "probe": [
+        ["py", "-3.14", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"],
+        ["py", "-3.12", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"]
+      ],
+      "resolve": "first probe that succeeds; its sys.executable becomes @python"
+    },
+    { "tool": "unreal-engine", "version": "5.6.x", "recordFrom": "ue-build-plugin: 'engine: UE_5.6 (version 5.6.1)'" }
+  ],
+  "steps": [
+    { "name": "configure-msvc", "run": ["cmake", "-S", "core", "--preset", "msvc"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-msvc", "run": ["cmake", "--build", "build/msvc", "--config", "Release", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/msvc/tests/Release/kinetics_tests.exe"] },
+    { "name": "test-msvc", "run": ["ctest", "--test-dir", "build/msvc", "-C", "Release", "--no-tests=error", "--output-on-failure"], "timeoutSec": 900, "expectedTests": 13,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "configure-clang", "run": ["cmake", "-S", "core", "--preset", "clang-cl"], "timeoutSec": 300, "marker": "-- Generating done" },
+    { "name": "build-clang", "run": ["cmake", "--build", "build/clang-cl", "--config", "Release", "--clean-first"], "timeoutSec": 900,
+      "expects": ["build/clang-cl/tests/Release/kinetics_tests.exe"] },
+    { "name": "test-clang", "run": ["ctest", "--test-dir", "build/clang-cl", "-C", "Release", "--no-tests=error", "--output-on-failure"], "timeoutSec": 900, "expectedTests": 13,
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "plugin-wrapper-selftest", "run": ["@python", "-I", "plugin/build_plugin.py", "--self-test"], "timeoutSec": 300,
+      "marker": "BUILD-PLUGIN-SELFTEST: OK" },
+    { "name": "ue-build-plugin", "requires": ["unreal-engine"], "run": ["@python", "-I", "plugin/build_plugin.py"], "timeoutSec": 3600,
+      "stallSec": 1200, "progress": "UPLUGIN-PROGRESS: ",
+      "marker": "UPLUGIN-BUILD: OK", "forbid": ["BUILD FAILED"],
+      "expects": ["build/ue/Kinetics.uplugin", "build/ue/Binaries/Win64/UnrealEditor-Kinetics.dll", "build/ue/Binaries/Win64/UnrealEditor-KineticsTests.dll"] }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-08", "LL-09", "LL-14"] }
+}

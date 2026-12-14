@@ -1,0 +1,44 @@
+{
+  "schema": "apothecode.sample/1",
+  "number": 6,
+  "id": "06-py-decimal-money-kernel",
+  "title": "Defensive Decimal money kernel",
+  "kind": "isolated",
+  "languages": ["Python"],
+  "disciplines": ["money arithmetic", "defensive programming"],
+  "capabilities": {
+    "defensive-programming": "S",
+    "automated-testing": "S",
+    "numerical-methods": "M",
+    "object-oriented-programming": "M",
+    "data-structures": "W"
+  },
+  "platforms": ["windows-x64"],
+  "requires": [],
+  "network": "none",
+  "toolchain": [
+    {
+      "tool": "python-3-14",
+      "version": "3.14.x",
+      "probe": ["py", "-3.14", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"],
+      "resolve": "the probe's sys.executable becomes @python-3-14"
+    },
+    {
+      "tool": "python-3-12",
+      "version": "3.12.x",
+      "probe": ["py", "-3.12", "-I", "-c", "import sys; print(sys.version); print(sys.executable)"],
+      "resolve": "the probe's sys.executable becomes @python-3-12"
+    }
+  ],
+  "steps": [
+    { "name": "tests-py314", "run": ["@python-3-14", "-I", "-B", "tests/run_tests.py", "--expect", "67"], "timeoutSec": 300,
+      "marker": "MONEY-KERNEL-TESTS-OK", "forbid": ["MONEY-KERNEL-TESTS-FAIL", "Traceback (most recent call last)", "skipped="] },
+    { "name": "mutation-controls-py314", "run": ["@python-3-14", "-I", "-B", "tests/mutation_controls.py"], "timeoutSec": 600,
+      "marker": "MUTATION-CONTROLS-OK", "forbid": ["MUTATION-CONTROLS-FAIL", "SURVIVED", "Traceback (most recent call last)"] },
+    { "name": "tests-py312", "run": ["@python-3-12", "-I", "-B", "tests/run_tests.py", "--expect", "67"], "timeoutSec": 300,
+      "marker": "MONEY-KERNEL-TESTS-OK", "forbid": ["MONEY-KERNEL-TESTS-FAIL", "Traceback (most recent call last)", "skipped="] },
+    { "name": "mutation-controls-py312", "run": ["@python-3-12", "-I", "-B", "tests/mutation_controls.py"], "timeoutSec": 600,
+      "marker": "MUTATION-CONTROLS-OK", "forbid": ["MUTATION-CONTROLS-FAIL", "SURVIVED", "Traceback (most recent call last)"] }
+  ],
+  "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-09"] }
+}

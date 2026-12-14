@@ -1,0 +1,28 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"FriendlyName": "Numerical Kinetics",
+	"Description": "One-compartment kinetics in closed form (IV bolus and first-order absorption) from an engine-agnostic C++17 core, exposed to Blueprints. Illustrative numerical sample; not clinical or dosing advice.",
+	"Category": "Simulation",
+	"CreatedBy": "ApotheCode",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "Kinetics",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "KineticsTests",
+			"Type": "Editor",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [
+				"Win64"
+			]
+		}
+	]
+}
