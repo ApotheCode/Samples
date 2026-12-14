@@ -72,7 +72,11 @@ jobs:
 
   windows:
     name: Windows (packages, static gates, Python, TypeScript and C++ samples)
-    runs-on: windows-2025
+    # windows-2022 is the hosted image that has Visual Studio 2022, which the
+    # samples' CMake presets name as their generator ("Visual Studio 17 2022").
+    # The windows-2025 label now resolves to an image with Visual Studio 2026
+    # only, where every C++ configure step fails (first run, 2026-12-14).
+    runs-on: windows-2022
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

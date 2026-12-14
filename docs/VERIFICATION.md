@@ -154,15 +154,16 @@ After the release of 2026-12-14 an independent review of the published code was 
 
 Provenance: 293 files (8 extracted-verbatim, 87 sanitised-adaptation, 198 new); 87 defects and limitations, 81 fixed and 6 documented-only. `verify-provenance` 0 errors; the owner's private check 0 errors; registers up to date.
 
-**Public CI.** `.github/workflows/verify.yml` runs `verify-all` on GitHub-hosted Ubuntu 24.04 and Windows Server 2025 runners, then `scripts/ci-report.mjs`, which writes a job summary that lists every executed check as PASS or FAIL and every skipped check with its reason, and fails the job on any failure, any unexpected skip, or an unclean tree.
+**Public CI.** `.github/workflows/verify.yml` runs `verify-all` on GitHub-hosted Ubuntu 24.04 and Windows Server 2022 (`windows-2022`, with Visual Studio 2022) runners, then `scripts/ci-report.mjs`, which writes a job summary that lists every executed check as PASS or FAIL and every skipped check with its reason, and fails the job on any failure, any unexpected skip, or an unclean tree.
 - The Ubuntu job covers the static gates and packages 01 to 04. The isolated samples declare `windows-x64` only, so it reports them as expected platform skips.
 - The Windows job also runs every CPU step of samples 06 to 12. The CUDA steps of sample 09 and the Unreal Engine step of sample 11 are expected skips; the local run above is their evidence.
-- Status at this release: the workflow has not yet run on GitHub, because it is published with this release. Its first run is recorded by the badge in the README and in the repository's Actions tab. A local rehearsal of the Ubuntu job under WSL was not executed, because that Linux environment has no Node.js installed.
+- First run, on commit `afe9b27c` (2026-12-14): the Ubuntu job passed. The Windows job then ran on `windows-2025`, which now resolves to an image with Visual Studio 2026 only. It executed 18 checks: 15 passed, including every static gate and the Python and TypeScript samples, and 3 failed. The failures were the CMake configure steps of samples 07, 09 and 11, because the "Visual Studio 17 2022" generator that their presets name was not installed. This was a CI configuration fault, not a code fault. The job now runs on `windows-2022`. Later runs are recorded by the badge in the README and in the repository's Actions tab.
+- A local rehearsal of the Ubuntu job under WSL was not executed, because that Linux environment has no Node.js installed.
 
 ## What this verification does not cover
 
 - Dynamic browser testing beyond jsdom. No end-to-end run of the demo against a real scheduling account was made.
-- Platforms other than win32-x64 for the isolated samples. Every isolated sample (06 to 12) declares `windows-x64` only. Packages 01 to 04 and the static gates are covered on Linux only by the public CI's Ubuntu job, which had not yet run when this record was written.
+- Platforms other than win32-x64 for the isolated samples. Every isolated sample (06 to 12) declares `windows-x64` only. Packages 01 to 04 and the static gates are covered on Linux only by the public CI's Ubuntu job, which passed on its first run.
 - A live Neo4j server. Sample 10 is tested with a fake driver; no test runs against a real database, and a database user's privileges are not exercised.
 - CUDA and Unreal Engine in CI. Those steps run only on a local machine with the hardware and engine.
 - Legal review of the licence.
