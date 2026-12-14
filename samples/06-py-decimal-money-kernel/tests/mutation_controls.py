@@ -11,8 +11,8 @@
 # once, so a refactoring that silently disarms a mutant fails this script
 # instead of passing it.
 #
-# Six mutants restore source behaviour that this sample fixes (P06-D01 to
-# P06-D05; P06-D05 has two halves), so their regression tests are shown to fail
+# Eight mutants restore source behaviour that this sample fixes (P06-D01 to
+# P06-D07; P06-D05 has two halves), so their regression tests are shown to fail
 # without the fix.
 # Before and after the mutants the unmutated suite must pass in the same process,
 # which shows the original modules were restored.
@@ -99,6 +99,18 @@ MUTANTS = (
         "test_negation_and_abs_ignore_the_ambient_context",
     ),
     Mutant(
+        "P06-D07 restored: money_context copies the caller's context and pins only precision, rounding and four traps",
+        "money_kernel.money",
+        (("    with localcontext(ctx) as active:" + NL,
+          "    with localcontext() as active:" + NL
+          + "        active.prec = MONEY_PRECISION" + NL
+          + "        active.rounding = ROUND_HALF_EVEN" + NL
+          + "        active.clear_flags()" + NL
+          + "        for signal in (InvalidOperation, DivisionByZero, Overflow, FloatOperation):" + NL
+          + "            active.traps[signal] = True" + NL),),
+        "test_kernel_results_ignore_every_ambient_context_setting",
+    ),
+    Mutant(
         "cost-rounded-half-even: COST_UP uses banker's rounding",
         "money_kernel.money",
         (("    RoundingPolicy.COST_UP: ROUND_CEILING,", "    RoundingPolicy.COST_UP: ROUND_HALF_EVEN,"),),
@@ -155,6 +167,12 @@ MUTANTS = (
         "money_kernel.fifo_lots",
         (("        qty = _require_quantity(quantity, \"lot quantity\")" + NL, "        qty = quantity" + NL),),
         "test_float_quantity_is_refused_at_the_door",
+    ),
+    Mutant(
+        "P06-D06 restored: add() queues a lot older than one already accepted, so FIFO is insertion order",
+        "money_kernel.fifo_lots",
+        (("        if self._latest_acquired_at is not None and when < self._latest_acquired_at:" + NL, "        if False:" + NL),),
+        "test_add_refuses_an_acquisition_older_than_the_latest",
     ),
     Mutant(
         "P06-D05 restored (quantity): exact_context no longer traps Inexact, so a split rounds silently",

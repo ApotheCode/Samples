@@ -11,6 +11,7 @@ import unittest
 
 from sqlguard import authorizer as A
 from sqlguard import connection as C
+from sqlguard import migrations as M
 from tests import support as T
 
 
@@ -55,6 +56,48 @@ class TestSettingsReadBack(unittest.TestCase):
             C.open_writer(path, A.ClerkPolicy(T.CLERK_TABLES), digest)
         with self.assertRaisesRegex(C.OpeningRefused, "clerk, migrator or erasure"):
             C.open_writer(path, A.ReaderPolicy(), digest)
+
+    def test_initialisation_refuses_a_file_that_already_has_objects(self):
+        """The first migration expects an empty schema. A file already at the path, with a
+        table, a trigger and a view, is refused by the hash check, and its schema is unchanged.
+
+        This test does not show that a planted trigger cannot fire: nothing the opener runs
+        could fire it or read the view. Before the check the opener runs only
+        SELECT sqlite_version(), pragmas and the sqlite_schema read; that is established by
+        reading open_writer, not by this test.
+
+        The last assertions record the current side effects of a refused opening, not desired
+        behaviour: the settings step runs before the hash check, so the refused file is left
+        in WAL mode, and a refused open of a path that did not exist leaves an empty database
+        file there. Removing these side effects would change the documented opening order and
+        is an open owner decision; a change that removes them must update these assertions."""
+        path = self.run_dir / "library.sqlite"
+        raw = S.connect(path, autocommit=True)
+        try:
+            raw.executescript("""
+CREATE TABLE fired (what TEXT);
+CREATE TABLE members (member_id INTEGER PRIMARY KEY, display_name TEXT);
+CREATE TRIGGER planted AFTER INSERT ON members BEGIN INSERT INTO fired VALUES (lib_actor()); END;
+CREATE VIEW planted_view AS SELECT lib_actor() AS actor;
+""")
+            before = C.schema_sha256(raw)
+        finally:
+            raw.close()
+        schema = M.read_sql("schema.sql")
+        with self.assertRaisesRegex(C.OpeningRefused, "schema hash"):
+            C.open_writer(path, M.migrator_policy(schema, first=True), C.EMPTY_SCHEMA_SHA256, actor="migrator")
+        raw = S.connect(path, autocommit=True)
+        try:
+            self.assertEqual(C.schema_sha256(raw), before)  # nothing was created or dropped
+            # Current side effect, not desired behaviour: the settings step ran before the refusal.
+            self.assertEqual(raw.execute("PRAGMA journal_mode").fetchone(), ("wal",))
+        finally:
+            raw.close()
+        missing = self.run_dir / "no-such-library.sqlite"
+        with self.assertRaisesRegex(C.OpeningRefused, "schema hash"):
+            C.open_writer(missing, A.ClerkPolicy(T.CLERK_TABLES), before)
+        self.assertTrue(missing.is_file())  # current side effect, not desired behaviour
+        self.assertEqual(M.file_schema_sha256(missing), C.EMPTY_SCHEMA_SHA256)
 
     def test_writers_trust_the_schema_only_after_the_hash_check(self):
         """trusted_schema is OFF until the hash matches: the guard triggers call application

@@ -31,6 +31,7 @@ int main(int argc, char** argv)
     else if (std::strcmp(name, "integrator_convergence") == 0) { check_integrator_convergence(c, core_concentration); }
     else if (std::strcmp(name, "auc_quadrature") == 0) { check_auc_quadrature(c, core_concentration); }
     else if (std::strcmp(name, "mutation_controls") == 0) { check_mutation_controls(c); }
+    else if (std::strcmp(name, "zero_dose_and_route") == 0) { check_zero_dose_and_route(c); }
     else
     {
         std::fprintf(stderr, "unknown test '%s'\n", name);

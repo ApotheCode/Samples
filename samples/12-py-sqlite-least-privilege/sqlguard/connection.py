@@ -1,6 +1,6 @@
 # @provenance sanitised-adaptation
 # @origin python-data-engine
-# @changes M-12-07, M-12-08, M-12-09, M-12-10, M-12-11, M-12-12, M-12-25
+# @changes M-12-07, M-12-08, M-12-09, M-12-10, M-12-11, M-12-12, M-12-25, M-12-28
 
 """Connection openers: set every setting, read it back, and only then install the policy.
 
@@ -10,12 +10,14 @@ statement again, so the policy in force decides it), sets the security-relevant
 not read back refuses the connection), sets the attached-database limit and reads it
 back, and only then installs its one authorizer policy.
 
-Writers (clerk, migrator, erasure) keep ``trusted_schema`` OFF until the schema has
-been hashed and matched against the expected hash, then set it ON (so that triggers
-may call the application functions) and read it back, and only then install the
-authorizer. Readers open the file through a ``mode=ro`` URI and set ``query_only``,
-so a write is refused three times over: by the authorizer, by ``query_only`` and by
-the read-only file handle.
+Writers (clerk, migrator, erasure) set ``trusted_schema`` OFF in the settings step
+(SQLite's default is ON, so it is ON for the library check and the first two pragmas,
+none of which runs schema code) and keep it OFF until the schema has been hashed and
+matched against the expected hash, then set it ON (so that triggers may call the
+application functions) and read it back, and only then install the authorizer.
+Readers open the file through a ``mode=ro`` URI and set ``query_only``, so a write is
+refused three times over: by the authorizer, by ``query_only`` and by the read-only
+file handle.
 """
 
 import hashlib
@@ -84,7 +86,8 @@ def _sha256_rows(rows) -> str:
 
 
 def schema_sha256(con: sqlite3.Connection) -> str:
-    """SHA-256 of every sqlite_schema row (type, name, table, SQL), in a fixed order."""
+    """SHA-256 of the type, name, tbl_name and sql columns of every sqlite_schema row, in a
+    fixed order. The rootpage column is not included."""
     return _sha256_rows(con.execute(_SCHEMA_SQL).fetchall())
 
 
@@ -106,7 +109,17 @@ def open_writer(path, policy: auth.ClerkPolicy, expected_schema_sha256: str, *, 
 
     ``lib_gate()`` (always 1 on a governed writer) and ``lib_actor()`` are registered on
     every writer; the schema's guard triggers refuse a write from any connection that does
-    not have them. ``functions`` adds more (the erasure target)."""
+    not have them. ``functions`` adds more (the erasure target).
+
+    ``expected_schema_sha256`` must come from a trusted record (``EMPTY_SCHEMA_SHA256`` for
+    the first migration); a hash read from the file being opened checks nothing. The hash
+    covers the ``type``, ``name``, ``tbl_name`` and ``sql`` columns of every ``sqlite_schema``
+    row of ``main`` (tables, indexes, views, triggers and their SQL), not ``rootpage``, row
+    contents, the header fields (``user_version``, ``application_id``, page size, encoding)
+    or whether existing rows satisfy the constraints. No statement before the
+    check fires a trigger or reads a view, so nothing in a refused file's schema runs. The
+    settings step comes first, though: a file that the hash check refuses has already been
+    switched to WAL, and a path that did not exist is left holding an empty database file."""
     if not isinstance(policy, auth.ClerkPolicy):
         raise OpeningRefused("a writer installs a clerk, migrator or erasure policy")
     con = connect(Path(path), timeout=timeout)
@@ -173,9 +186,18 @@ def wal_checkpoint_truncate(con: sqlite3.Connection) -> tuple:
 
 def finish_erasure(con: sqlite3.Connection, policy: auth.ErasurePolicy) -> None:
     """After the erasure commit: advance to ``post_commit`` (once), then checkpoint, VACUUM
-    and checkpoint again, so that no copy of the erased values survives in the database
-    file (``secure_delete`` and VACUUM) or in the write-ahead log (the TRUNCATE checkpoints).
-    The VACUUM runs inside the policy's vacuum window, which is open for that one statement.
+    and checkpoint again, so that the erased values can no longer be read from the content
+    of the database file (the checkpoint copies the rewritten pages into it; ``secure_delete``
+    and VACUUM clear freed space and free pages) or of the write-ahead log (the TRUNCATE
+    checkpoints empty it). The VACUUM runs inside the policy's vacuum window, which is open
+    for that one statement.
+
+    That is the whole scope. Truncating or shrinking a file returns its disk blocks to the
+    file system without overwriting them, and nothing here reaches copies made before the
+    erasure (backups, file copies, file-system snapshots), temporary files, SSD remapping or
+    process memory. The erasure policy may UPDATE only ``members.display_name`` and
+    ``members.status`` (its inserts follow the clerk's list, and it may not DELETE); the
+    member row, its code and join date, its loans and the audit trail remain.
 
     Raises :class:`CheckpointBusy` while any reader still holds an older snapshot. The call
     is retryable: a retry on the same connection finds the policy already in ``post_commit``,

@@ -70,7 +70,8 @@
       "modifications": [
         "M-02-18",
         "M-02-19",
-        "M-02-20"
+        "M-02-20",
+        "M-02-35"
       ]
     },
     {
@@ -92,7 +93,8 @@
         "ai-content-engine"
       ],
       "modifications": [
-        "M-02-21"
+        "M-02-21",
+        "M-02-36"
       ]
     },
     {
@@ -115,7 +117,8 @@
       ],
       "modifications": [
         "M-02-23",
-        "M-02-33"
+        "M-02-33",
+        "M-02-37"
       ]
     },
     {
@@ -399,6 +402,27 @@
       "type": "comment-edit",
       "description": "createSafeResolve's doc comment states that the lexical guarantee holds only for the operating system whose rules the injected flavour implements, and that real filesystem paths should use safeResolve (the host flavour). The comments on the rooted-base check and on createSafeResolve also list the Windows device-namespace prefixes that the check accepts.",
       "reason": "Accuracy: a posix-bound resolver accepts a part containing backslashes, which Windows would treat as separators. The rooted-base check also accepts device-namespace bases."
+    },
+    {
+      "id": "M-02-35",
+      "file": "src/images/imageValidation.ts",
+      "type": "comment-edit",
+      "description": "The module docblock, the inspectImage and validateImageBytes doc comments and the two end-marker comments no longer say that corrupt images are rejected or that a partial download is never registered. They now separate format identification (signature), dimension inspection (for PNG only the first chunk's declared length 13 and type IHDR are checked and width and height read from its first 8 data bytes; for JPEG the first start-of-frame), truncation detection (the final bytes must be the IEND chunk or the EOI marker) and decoding, which is not done (chunk CRCs are not computed; the IEND CRC is only compared as a constant), and state that a body with an intact header and trailer but corrupt or missing image data is accepted. Behaviour is unchanged.",
+      "reason": "Accuracy: the checks are structural. Tests show that a PNG with a garbage IDAT, a JPEG with an illegal marker in its scan data and a PNG whose IHDR stops after width and height are accepted, and that the end-marker check compares only the final bytes."
+    },
+    {
+      "id": "M-02-36",
+      "file": "test/fixtures/imageBytes.ts",
+      "type": "comment-edit",
+      "description": "The fixture docblock states that the JPEG fixtures have no quantisation or Huffman tables and no real scan data and are not decodable, that JPEG_1280x720 is structurally complete, and that JPEG_200x100 is not: its SOS header runs to the end of the array, so its last two bytes belong to that header and only look like EOI. The 1280x720 JPEG comment says structurally complete instead of complete, and its padding comment calls minBytes a floor instead of a partial-download check.",
+      "reason": "Accuracy: the JPEG fixtures pass only because the validator does not decode, and JPEG_200x100 passes only because the end-marker check compares the final two bytes. minBytes is a size floor, not partial-download detection."
+    },
+    {
+      "id": "M-02-37",
+      "file": "test/adapted/imageRequestAndBytes.test.ts",
+      "type": "comment-edit",
+      "description": "An assertion comment that called the signature-only PNG fixture corrupt now says it is cut before IHDR and rejected. The comment on JPEG_1280x720 says structurally complete instead of complete, and the minBytes assertion comment says 'below minBytes -> rejected' instead of describing a partial download.",
+      "reason": "Accuracy: the fixture is rejected because it is truncated before IHDR; the comments should not suggest that corrupt images in general are rejected, that the JPEG fixture is decodable, or that the minBytes floor (applied here to an intact fixture) detects partial downloads."
     }
   ],
   "defects": [

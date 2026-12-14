@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-02-23, M-02-33
+// @changes M-02-23, M-02-33, M-02-37
 
 import { describe, expect, it } from 'vitest';
 import { validateImageRequest } from '../../src/images/requestValidation';
@@ -32,7 +32,7 @@ describe('image byte validation (adapted)', () => {
     expect(jpg).toMatchObject({ ok: true, mime: 'image/jpeg', width: 200, height: 100 }); // JPEG dims parsed
     expect(inspectImage(GARBAGE).ok).toBe(false); // garbage -> unsupported
     expect(inspectImage(GARBAGE).mime).toBeNull();
-    expect(inspectImage(TRUNCATED_PNG).ok).toBe(false); // truncated PNG -> corrupt
+    expect(inspectImage(TRUNCATED_PNG).ok).toBe(false); // PNG cut before IHDR -> rejected
     expect(inspectImage(new Uint8Array(0)).ok).toBe(false); // empty -> rejected
   });
 
@@ -43,7 +43,7 @@ describe('image byte validation (adapted)', () => {
     const jpg = inspectImage(JPEG_NO_EOI);
     expect(jpg.ok).toBe(false); // JPEG without an EOI end marker is rejected
     expect(jpg.reason ?? '').toMatch(/EOI/);
-    // A complete JPEG (with EOI) still parses fine.
+    // A structurally complete JPEG (with EOI) still parses.
     expect(inspectImage(JPEG_1280x720)).toMatchObject({ ok: true, width: 1280, height: 720 });
   });
 
@@ -55,6 +55,6 @@ describe('image byte validation (adapted)', () => {
     expect(wrongAspect.ok).toBe(false); // square image vs 16:9 request rejected
     expect(wrongAspect.aspect_match).toBe(false);
     const partial = validateImageBytes(JPEG_200x100, { minBytes: 1024 });
-    expect(partial.ok).toBe(false); // below min bytes -> partial download rejected
+    expect(partial.ok).toBe(false); // below minBytes -> rejected
   });
 });

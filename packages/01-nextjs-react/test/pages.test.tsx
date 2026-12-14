@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next/script', () => ({ default: () => null }))
 
 import BookPage from '@/app/book/page'
-import ThankYouPage from '@/app/thank-you/page'
+import ThankYouPage, { metadata as thankYouMetadata } from '@/app/thank-you/page'
 
 // vitest.config.ts sets unstubEnvs, so stubbed variables reset after each test.
 describe('/book page', () => {
@@ -37,6 +37,12 @@ describe('/book page', () => {
 })
 
 describe('/thank-you page (async Server Component)', () => {
+  // The page renders personal details taken from its own query string, so it
+  // asks the browser not to send its URL as the Referer of later requests.
+  it('sets a no-referrer policy in its metadata', () => {
+    expect(thankYouMetadata.referrer).toBe('no-referrer')
+  })
+
   it('renders a generic confirmation without parameters', async () => {
     render(await ThankYouPage({ searchParams: Promise.resolve({}) }))
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Booking confirmed.')

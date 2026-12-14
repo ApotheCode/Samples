@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin unreal-game-project
-// @changes M-11-22, M-11-23, M-11-24, M-11-25
+// @changes M-11-22, M-11-23, M-11-24, M-11-25, M-11-31
 
 #pragma once
 
@@ -26,7 +26,7 @@ enum class EKineticsStatus : uint8
 	InvalidAbsorptionRate,
 	InvalidDose,
 	InvalidTime,
-	/** No finite value exists (no elimination: no finite peak or AUC). */
+	/** No finite value exists (no elimination with absorption: no finite peak; no elimination with a positive dose: no finite AUC). */
 	Unbounded,
 	/** Valid inputs whose result overflows. */
 	NonFiniteResult
@@ -50,6 +50,8 @@ struct KINETICS_API FKineticsOneCompartment
 	 * First-order absorption rate constant ka (1/s). 0 selects the IV bolus (instantaneous
 	 * C0 = Dose / V); > 0 selects first-order absorption (the Bateman function), which starts
 	 * at 0 and peaks at t = ln(ka / k) / (ka - k). Must be finite and >= 0.
+	 * 0 is a route selector, not "no absorption": a vanishing positive ka gives a vanishing
+	 * concentration, ka = 0 the full IV curve. A dose that is not absorbed is a dose of 0.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Numerical Kinetics")
 	double AbsorptionRate_PerSecond = 0.0;
@@ -90,7 +92,7 @@ public:
 	static EKineticsStatus PeakOfSingleDose(const FKineticsOneCompartment& Model, double Dose_mg, double& PeakTimeSeconds,
 		double& PeakConcentration_mgPerL);
 
-	/** Area under the single-dose curve from 0 to infinity (mg s / L), Dose / (V k). No elimination: Unbounded. */
+	/** Area under the single-dose curve from 0 to infinity (mg s / L), Dose / (V k). Dose 0: 0 and Ok, for any k. No elimination with a positive dose: Unbounded. */
 	UFUNCTION(BlueprintPure, Category = "Numerical Kinetics")
 	static double AreaUnderCurveToInfinity(const FKineticsOneCompartment& Model, double Dose_mg, EKineticsStatus& Status);
 

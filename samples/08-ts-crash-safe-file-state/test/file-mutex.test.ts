@@ -10,6 +10,9 @@ import { scratchDir } from './helpers/scratch.ts';
 
 const MUTEX_SCENARIOS: ScenarioName[] = [
   'releaseKeepsSuccessorLock',
+  'releaseNeverRemovesSuccessorTakenDuringRelease',
+  'releaseWaitsForBreakerOfItsInstance',
+  'releaseRecoversFromItsOwnLeftoverGuard',
   'deadLockRemovalIsInstanceScoped',
   'transientErrorsRetried',
   'transientBeyondBudgetTimesOut',

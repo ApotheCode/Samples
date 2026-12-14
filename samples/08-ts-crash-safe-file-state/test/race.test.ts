@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-08-16, M-08-17, M-08-18, M-08-19, M-08-20
+// @changes M-08-16, M-08-17, M-08-18, M-08-19, M-08-20, M-08-31, M-08-35
 
 /**
  * LOCK RACES WITH REAL PROCESSES: the file mutex under contention from other OS processes (test/workers/race-worker.ts).
@@ -140,9 +140,11 @@ test('RECLAIM RACE (unforced): six processes race for a freshly planted dead loc
   assert.deepEqual(reports.flatMap((x) => x.overlaps), [], 'no two holds overlapped');
   assert.equal(reports.reduce((n, x) => n + x.entered, 0), N * ROUNDS, 'every worker entered once per round');
   assert.ok(!existsSync(lockPath));
+  assert.deepEqual(guardFiles(dir), [], 'no instance guard is left behind');
   const guardsTaken = reports.reduce((n, x) => n + (x.counts.guards_taken ?? 0), 0);
   const transient = reports.reduce((n, x) => n + Object.entries(x.counts).filter(([k]) => k.startsWith('E')).reduce((m, [, v]) => m + v, 0), 0);
-  console.log(`# info: ${guardsTaken} reclaim guards taken over ${ROUNDS} planted dead locks; ${transient} transient fs errors retried`);
+  // Releases take an instance guard too, so the count is about one per section plus the guards taken to break the planted locks.
+  console.log(`# info: ${guardsTaken} instance guards taken (breaks and releases) over ${ROUNDS} planted dead locks and ${N * ROUNDS} sections; ${transient} transient fs errors retried`);
 });
 
 test('CONTENTION (Windows delete-pending): two processes take and release the lock in a tight loop; no throw, no overlap', async () => {
@@ -157,5 +159,7 @@ test('CONTENTION (Windows delete-pending): two processes take and release the lo
   assert.deepEqual(stats.flatMap((s) => s.throws ?? []), [], 'acquire/release never throws under contention');
   assert.deepEqual(stats.flatMap((s) => s.overlaps), [], 'no hold overlapped another');
   assert.deepEqual(stats.map((s) => s.entered), [ITER, ITER], 'each process completed every section');
+  assert.ok(!existsSync(`${target}.lock`), 'the lock is released');
+  assert.deepEqual(guardFiles(dir), [], 'no instance guard is left behind');
   console.log(`# info: transient fs errors retried per process: ${JSON.stringify(stats.map((s) => s.counts))}; occupancy-marker retries ${stats.map((s) => s.occupancyTransient).join(', ')}`);
 });

@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin native-simulation-codebase
-// @changes M-07-27, M-07-28, M-07-29, M-07-30, M-07-31, M-07-32, M-07-36
+// @changes M-07-27, M-07-28, M-07-29, M-07-30, M-07-31, M-07-32, M-07-36, M-07-38
 
 // The analytic gates. They show that the spherical field fixes the two measured
 // topology defects of the torus field, and they measure the torus field beside it,
@@ -108,13 +108,20 @@ namespace lattice_noise_test
     }
 
     // =============================================================================
-    // 1) NORTH/SOUTH INDEPENDENCE.
+    // 1) NORTH/SOUTH DECORRELATION (ctest name: hemisphere_independence).
     // =============================================================================
     void gate_hemisphere_independence(Checker& c)
     {
         // The torus field is periodic in v, so rows 0 and H-1 sit 1/H apart in wrapped
         // v (lattice-adjacent) and the two polar regions come out near-identical. The
-        // sphere has no v period, so they are different points and must be uncorrelated.
+        // sphere has no v period, so they are different points, and the gate checks that
+        // they are no more correlated than a different-seed null.
+        //
+        // WHAT IS MEASURED. Despite the gate's name, it tests decorrelation, not statistical
+        // independence. The statistic is the Pearson (linear) correlation of two rows,
+        // averaged with its sign over 24 seeds, and the property check is
+        // |mean| <= |null mean| + 0.20. Zero linear correlation does not imply independence,
+        // and a finite sample establishes neither.
         //
         // WHICH ROWS. Correlation between two near-CONSTANT signals measures rounding
         // residue, and on the spherical field the pole rows are almost constant by design.
@@ -128,10 +135,14 @@ namespace lattice_noise_test
         // ordinary under the null. The signature of a SYSTEMATIC effect is that its sign
         // does not flip, so the statistic is the MEAN SIGNED correlation across seeds.
         //
-        // THE NULL. The control samples the two rows from INDEPENDENT SEEDS, which
-        // genuinely cannot be related. A same-seed mirror pair at another latitude is not
-        // a null: a z-mirror pair at latitude L is a chord of 2*sin(L) apart, so a +-45
-        // degree pair sits CLOSER in the lattice than the pair under test.
+        // THE NULL. The control samples the two rows from two DIFFERENT SEEDS: the second
+        // is the first XOR a constant, and the lattice hash passes each seed through
+        // SplitMix64. Fields of different seeds are decorrelated by that hash, not proven
+        // independent, so the null is empirical: it is the mean correlation that two
+        // unrelated-looking fields show over this sample.
+        // A same-seed mirror pair at another latitude is not a null: a z-mirror pair at
+        // latitude L is a chord of 2*sin(L) apart, so a +-45 degree pair sits CLOSER in
+        // the lattice than the pair under test.
         const int seeds = 24;
         const int row_n = 4, row_s = kH - 5;
         double worst_sphere = 0.0, best_torus = 0.0, worst_control = 0.0, min_sphere_spread = 1e9;
@@ -156,7 +167,7 @@ namespace lattice_noise_test
             const double corr_control = row_correlation(row_sphere(row_n, kW, kH, 6, 5, seed),
                 row_sphere(row_s, kW, kH, 6, 5, seed ^ 0xD1CE5EEDD1CE5EEDull));
 
-            c.info("seed %2d corr(row %d, row %d): torus %+.4f sphere %+.4f | independent-seed null %+.4f (sphere row spread %.5f)",
+            c.info("seed %2d corr(row %d, row %d): torus %+.4f sphere %+.4f | different-seed null %+.4f (sphere row spread %.5f)",
                 s, row_n, row_s, corr_torus, corr_sphere, corr_control, spread);
             best_torus = std::max(best_torus, std::abs(corr_torus));
             worst_sphere = std::max(worst_sphere, std::abs(corr_sphere));
@@ -172,9 +183,9 @@ namespace lattice_noise_test
         c.check(min_sphere_spread > 0.01, "the compared rows carry real variance (min spread %.5f > 0.01), so correlation is meaningful", min_sphere_spread);
         // Non-vacuity: the torus field must exhibit the defect, or this proves nothing.
         c.check(mean_torus > 0.8, "the torus field IS systematically pole-coupled (mean r %+.4f > 0.8)", mean_torus);
-        // The property: no more coupling than the independent-seed null, plus a margin.
+        // The property: no more coupling than the different-seed null, plus a margin.
         c.check(std::abs(mean_sphere) <= std::abs(mean_control) + 0.20,
-            "the sphere is no more pole-coupled than an independent-seed null (|%+.4f| <= |%+.4f| + 0.20)", mean_sphere, mean_control);
+            "the sphere is no more pole-coupled than a different-seed null (|%+.4f| <= |%+.4f| + 0.20)", mean_sphere, mean_control);
         c.check(std::abs(mean_sphere) * 2.0 < mean_torus,
             "the sphere coupling is far weaker than the torus coupling (2 x %.4f < %.4f)", std::abs(mean_sphere), mean_torus);
     }

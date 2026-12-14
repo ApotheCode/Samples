@@ -1,6 +1,6 @@
 # @provenance sanitised-adaptation
 # @origin python-platform-codebase
-# @changes M-06-07, M-06-08, M-06-09, M-06-10, M-06-11, M-06-19
+# @changes M-06-07, M-06-08, M-06-09, M-06-10, M-06-11, M-06-19, M-06-21
 
 """FIFO acquisition-lot book for one holding, built on the money kernel.
 
@@ -10,6 +10,14 @@ Each acquisition creates a :class:`Lot` that stores its quantity and its
 basis by the caller). Disposals consume lots strictly oldest first (FIFO); a
 partially consumed head lot is split, and the remainder keeps its
 ``acquired_at``.
+
+Lots must be added in acquisition order. :meth:`LotBook.add` refuses a lot
+whose ``acquired_at`` is earlier than that of any lot the book has already
+accepted, including lots since consumed, so the queue order is the acquisition
+order. Lots with the same ``acquired_at`` are consumed in the order they were
+added. A late-booked earlier acquisition needs a new book, replayed from the
+full history in time order; disposals carry no time, so the book cannot place
+it among them.
 
 Invariants:
 
@@ -22,6 +30,7 @@ Invariants:
   consumed slice its pro-rata share of the basis, rounded half-even to the
   split resolution (see :func:`split_resolution`), and gives the remainder
   ``basis - share``, so the two always add back to the original;
+* the lots are held in non-decreasing ``acquired_at`` order (see above);
 * quantities and totals are computed in
   :func:`~money_kernel.money.exact_context`. An operation that would need more
   than 34 significant digits (for example consuming ``1E-20`` from a lot of
@@ -157,6 +166,9 @@ class LotBook:
     def __init__(self, currency: Currency | str) -> None:
         self._currency: Currency = parse_currency(str(currency))
         self._lots: deque[Lot] = deque()
+        # The latest acquired_at accepted so far; it never decreases, even
+        # when the lots that carried it have been consumed.
+        self._latest_acquired_at: datetime | None = None
 
     @property
     def currency(self) -> Currency:
@@ -166,9 +178,12 @@ class LotBook:
         """Append a new lot at the back of the FIFO queue.
 
         ``cost`` is the fee-inclusive total cost of the lot (notional plus
-        fees), as non-negative Money in the book's currency. Every argument is
-        validated, and the new totals are checked to be exactly representable,
-        before the book changes.
+        fees), as non-negative Money in the book's currency. ``acquired_at``
+        must be timezone-aware and no earlier than the latest acquisition time
+        the book has accepted (``ValueError`` otherwise); an equal time is
+        allowed and is consumed after the lots added before it. Every argument
+        is validated, and the new totals are checked to be exactly
+        representable, before the book changes.
         """
         qty = _require_quantity(quantity, "lot quantity")
         if not isinstance(cost, Money):
@@ -177,9 +192,16 @@ class LotBook:
             raise ValueError(f"cost is {cost.currency}; this book is {self._currency}")
         if cost.is_negative():
             raise ValueError(f"lot cost must be >= 0, got {cost}")
-        lot = Lot(quantity=qty, basis=cost, acquired_at=_require_utc(acquired_at))
+        when = _require_utc(acquired_at)
+        if self._latest_acquired_at is not None and when < self._latest_acquired_at:
+            raise ValueError(
+                f"acquired_at {when.isoformat()} is earlier than {self._latest_acquired_at.isoformat()}, "
+                "already accepted by this book; lots must be added in acquisition order"
+            )
+        lot = Lot(quantity=qty, basis=cost, acquired_at=when)
         _totals((*self._lots, lot), self._currency)  # raises before any change
         self._lots.append(lot)
+        self._latest_acquired_at = when
 
     def consume(self, quantity: Decimal | int) -> list[Lot]:
         """Consume ``quantity`` from the front of the book (FIFO).

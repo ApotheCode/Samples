@@ -1,5 +1,6 @@
 // @provenance new
 
+import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { inspectImage, MAX_IMAGE_DIMENSION, validateImageBytes } from '../src/images/imageValidation';
 import { encodePng, JPEG_1280x720, JPEG_200x100, PNG_1x1, PNG_720 } from './fixtures/imageBytes';
@@ -37,7 +38,7 @@ describe('inspectImage: PNG', () => {
     expect(inspectImage(padded.subarray(7))).toMatchObject({ ok: true, width: 1, height: 1 });
   });
 
-  it('rejects a first chunk that is not a 13-byte IHDR', () => {
+  it('rejects a first chunk header that does not declare length 13 and type IHDR', () => {
     expect(inspectImage(withU32(PNG_1x1, 8, 14)).reason).toMatch(/!= 13/);
     const notIhdr = PNG_1x1.slice();
     notIhdr[12] = 0x58; // 'XHDR'
@@ -125,7 +126,7 @@ describe('inspectImage: other input', () => {
       if (variant === 0) body.set([0xff, 0xd8]);
       else if (variant === 1 && len >= 8) body.set(PNG_1x1.subarray(0, 8));
       else if (variant >= 2 && len >= 32) {
-        // Signature and a 13-byte IHDR header, then random dimensions bounded below
+        // Signature and an IHDR chunk header declaring length 13, then random dimensions bounded below
         // MAX_IMAGE_DIMENSION so the parser reaches the dimension and IEND checks.
         body.set(PNG_1x1.subarray(0, 16));
         body[16] = 0;
@@ -142,6 +143,78 @@ describe('inspectImage: other input', () => {
     }
     expect(reachedIendCheck).toBeGreaterThan(0);
     expect(pngAccepted).toBeGreaterThan(0);
+  });
+});
+
+// Known limitations. These tests pin what the structural checks do NOT catch, so a
+// change in behaviour is noticed and the README stays accurate. They are not defects
+// to fix here: the package deliberately has no decoder.
+describe('inspectImage: known limitations (structural checks only, no decoding)', () => {
+  /** Offset of the first chunk after the PNG signature (8) and the IHDR chunk (25). */
+  const FIRST_CHUNK_AFTER_IHDR = 33;
+
+  it('does not decode: a PNG with intact signature, IHDR and IEND but a garbage IDAT is accepted', () => {
+    const png = PNG_720.slice();
+    const view = new DataView(png.buffer);
+    const typeAt = FIRST_CHUNK_AFTER_IHDR + 4;
+    expect(String.fromCharCode(...png.subarray(typeAt, typeAt + 4))).toBe('IDAT');
+    const idatLength = view.getUint32(FIRST_CHUNK_AFTER_IHDR, false);
+    const payload = png.subarray(typeAt + 4, typeAt + 4 + idatLength);
+    payload.fill(0x5a);
+    expect(() => inflateSync(payload)).toThrow(); // the image data is genuinely corrupt
+    expect(inspectImage(png)).toEqual({ ok: true, mime: 'image/png', width: 1280, height: 720, reason: null });
+    expect(validateImageBytes(png, { expectedWidth: 1920, expectedHeight: 1080 }).ok).toBe(true);
+  });
+
+  it('does not decode: a JPEG with intact SOI, SOF, SOS header and EOI but an illegal marker in its scan data is accepted', () => {
+    // Inside entropy-coded scan data a 0xFF byte must be followed by 0x00 (byte
+    // stuffing) or by RST0-RST7 (D0-D7). Any other byte there is a marker, and 0x02 is
+    // a reserved marker code, so the scan is invalid whatever tables the file carries.
+    const illegalFfInScan = (scan: Uint8Array): boolean =>
+      scan.some((b, k) => b === 0xff && k + 1 < scan.length && !(scan[k + 1] === 0x00 || (scan[k + 1]! >= 0xd0 && scan[k + 1]! <= 0xd7)));
+    const jpg = JPEG_1280x720.slice();
+    const scanStart = 2 + 19 + 10; // SOI, SOF0 segment, SOS segment
+    expect([jpg[scanStart - 10], jpg[scanStart - 9]]).toEqual([0xff, 0xda]);
+    const eoi = jpg.length - 2;
+    expect(illegalFfInScan(jpg.subarray(scanStart, eoi))).toBe(false); // the fixture's scan bytes are all 0x00
+    jpg.set([0xff, 0x02], scanStart + 20);
+    expect(illegalFfInScan(jpg.subarray(scanStart, eoi))).toBe(true); // the scan is now genuinely invalid
+    expect(inspectImage(jpg)).toEqual({ ok: true, mime: 'image/jpeg', width: 1280, height: 720, reason: null });
+    expect(validateImageBytes(jpg, { expectedWidth: 1280, expectedHeight: 720 }).ok).toBe(true);
+  });
+
+  it('does not read the IHDR past width and height: a PNG whose IHDR stops there, with no CRC, is accepted', () => {
+    const iendTail = PNG_1x1.subarray(PNG_1x1.length - 8);
+    // Signature, IHDR length 13 and type, width 1, height 1; then padding and the IEND type and CRC.
+    const shortIhdr = new Uint8Array([...PNG_1x1.subarray(0, 24), ...new Array<number>(32).fill(0), ...iendTail]);
+    expect(shortIhdr.length).toBe(64);
+    expect(inspectImage(shortIhdr)).toEqual({ ok: true, mime: 'image/png', width: 1, height: 1, reason: null });
+    expect(validateImageBytes(shortIhdr).ok).toBe(true);
+  });
+
+  it('does not check that image data is present: a PNG without IDAT and a JPEG without a scan are accepted', () => {
+    const iend = PNG_1x1.subarray(PNG_1x1.length - 12);
+    const pngNoIdat = new Uint8Array([...PNG_1x1.subarray(0, FIRST_CHUNK_AFTER_IHDR), ...iend]);
+    expect(inspectImage(pngNoIdat)).toMatchObject({ ok: true, width: 1, height: 1 });
+    const jpegNoScan = new Uint8Array([0xff, 0xd8, ...app0, ...sof0(8, 8), 0xff, 0xd9]);
+    expect(inspectImage(jpegNoScan)).toMatchObject({ ok: true, width: 8, height: 8 });
+  });
+
+  it('detects truncation by the final bytes only: a cut ending on end-marker bytes, or a gap in the middle, is accepted', () => {
+    // A PNG cut inside a tEXt chunk whose data happens to end with the IEND type and CRC.
+    const iendTail = PNG_1x1.subarray(PNG_1x1.length - 8);
+    const textType = [0x74, 0x45, 0x58, 0x74];
+    const pngCut = new Uint8Array([...PNG_1x1.subarray(0, FIRST_CHUNK_AFTER_IHDR), 0, 0, 0, 16, ...textType, ...iendTail]);
+    expect(inspectImage(pngCut)).toMatchObject({ ok: true, width: 1, height: 1 });
+    // A JPEG cut inside a COM segment after the SOF whose data contains FF D9.
+    const jpegCut = new Uint8Array([0xff, 0xd8, ...sof0(640, 480), 0xff, 0xfe, 0x00, 0x10, 0x41, 0x42, 0xff, 0xd9]);
+    expect(inspectImage(jpegCut)).toMatchObject({ ok: true, width: 640, height: 480 });
+    // A PNG with 10 bytes missing from the middle of its IDAT.
+    const gap = new Uint8Array([...PNG_720.subarray(0, 60), ...PNG_720.subarray(70)]);
+    expect(inspectImage(gap)).toMatchObject({ ok: true, width: 1280, height: 720 });
+    // A JPEG with 10 bytes missing from the middle of its scan.
+    const jpegGap = new Uint8Array([...JPEG_1280x720.subarray(0, 40), ...JPEG_1280x720.subarray(50)]);
+    expect(inspectImage(jpegGap)).toMatchObject({ ok: true, width: 1280, height: 720 });
   });
 });
 

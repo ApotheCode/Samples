@@ -1,6 +1,6 @@
 # @provenance sanitised-adaptation
 # @origin python-data-engine
-# @changes M-12-22, M-12-23
+# @changes M-12-22, M-12-23, M-12-29
 
 """Verified read-only connections on a WAL database, and the erasure path's WAL hygiene.
 
@@ -194,7 +194,10 @@ class TestErasureWalHygiene(unittest.TestCase):
                 reader.close()
             con.close()
 
-    def test_finish_erasure_removes_every_copy_of_the_erased_value(self):
+    def test_finish_erasure_removes_the_erased_value_from_the_database_files(self):
+        """The database file, its -wal and its -shm, read through the file system. Not covered:
+        disk blocks the file system freed when the WAL was truncated or the file shrank, copies
+        made before the erasure (backups, file copies, snapshots), temporary files and memory."""
         self.assertEqual(self.files_containing_canary(), ["db"])  # the seeding writer's close checkpointed
         con, policy = self.erasure()
         try:

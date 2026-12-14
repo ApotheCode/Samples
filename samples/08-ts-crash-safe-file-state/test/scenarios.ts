@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-08-21, M-08-22, M-08-26
+// @changes M-08-21, M-08-22, M-08-26, M-08-30, M-08-34
 
 /**
  * Deterministic in-process scenarios. Each takes the library as a parameter so that the same scenario runs against the
@@ -22,6 +22,9 @@ export type Lib = typeof LibModule;
 export type Scenario = (lib: Lib, dir: string) => void;
 
 export const DEAD_PID = 2147483646;
+/** Two simulated holders of one lock: their liveness comes from a pid table, never from the real process table. */
+const A_PID = 2147483601;
+const B_PID = 2147483602;
 const FIXTURE_TIME = '2000-01-01T00:00:00.000Z';
 
 function snapshot(lib: Lib, path: string): LibModule.LockSnapshot {
@@ -43,6 +46,165 @@ export const scenarios = {
     });
     assert.ok(existsSync(lockPath), "another holder's lock survives this holder's release");
     assert.match(readFileSync(lockPath, 'utf8'), /other-holder/);
+  },
+
+  /**
+   * A LIVE holder A whose section outlasted staleMs has its lock broken by process B, which then takes the lock. When
+   * B does that between A's ownership read and A's removal of the lock, A's release must still leave B's lock alone.
+   * B runs at two points of A's release: before A's first file mutation (create or unlink), and immediately before
+   * A's unlink of the lock path. Either B gets in (and A must then find the lock is no longer its own), or B is turned
+   * away by A's release and takes the lock afterwards. Either way B ends up holding a lock that A did not remove.
+   */
+  releaseNeverRemovesSuccessorTakenDuringRelease(lib, dir) {
+    for (const point of ['first-mutation', 'lock-unlink'] as const) {
+      const target = join(dir, `${point}.json`);
+      const lockPath = `${target}.lock`;
+      const staleMs = 10_000;
+      const clock = virtualClock();
+      const bRecord = `${B_PID} ${FIXTURE_TIME} successor-b\n`;
+      // Process B judges A's lock by its age: A's pid is alive, but the lock is older than staleMs.
+      const envB = lib.resolveLockEnv({ pid: B_PID, probePid: pidTable({ [A_PID]: 'alive', [B_PID]: 'alive' }), ...clockMembers(clock) });
+      let bHolds = false;
+      const bTryTake = (): string => {
+        try {
+          const fd = envB.fs.createExclusive(lockPath);
+          try { envB.fs.writeAll(fd, bRecord); } finally { envB.fs.close(fd); }
+          bHolds = true;
+          return 'taken';
+        } catch (e) {
+          if (lib.fsErrorCode(e) !== 'EEXIST') throw e;
+        }
+        const got = lib.inspectLockFile(lockPath, envB);
+        if (got.kind !== 'present') return got.kind;
+        assert.ok(got.snap.ageMs > staleMs, `precondition (${point}): B sees A's lock as stale`);
+        const removed = lib.removeDeadLock(lockPath, got.snap, envB);
+        return removed === 'removed' ? bTryTake() : removed;
+      };
+      let releasing = false;
+      let bAtInterleaving = '';
+      const fsA = hookLockFs(lib.nodeFs, (op, arg, call) => {
+        if (releasing && bAtInterleaving === '') {
+          const mutation = op === 'createExclusive' || op === 'unlink';
+          if ((point === 'first-mutation' && mutation) || (op === 'unlink' && arg === lockPath)) bAtInterleaving = bTryTake();
+        }
+        return call();
+      });
+      const envA = { pid: A_PID, fs: fsA, probePid: pidTable({ [A_PID]: 'alive', [B_PID]: 'alive' }), ...clockMembers(clock) };
+      lib.withFileMutex(target, () => {
+        clock.advance(staleMs + 1000); // the section outlasts staleMs
+        releasing = true;
+      }, { staleMs, env: envA });
+      assert.notEqual(bAtInterleaving, '', `precondition (${point}): B ran inside A's release`);
+      if (!bHolds) assert.equal(bTryTake(), 'taken', `(${point}) A released its own lock, so B takes it afterwards`);
+      assert.ok(existsSync(lockPath), `(${point}) B's lock survives A's release (B at the interleaving: ${bAtInterleaving})`);
+      assert.equal(readFileSync(lockPath, 'utf8'), bRecord, `(${point}) the lock at the path is B's`);
+      assert.deepEqual(guardFiles(dir), [], `(${point}) no guard is left behind`);
+    }
+  },
+
+  /**
+   * The mirror case: process B is breaking A's (stale) lock instance and holds that instance's guard, having already
+   * re-checked the instance, when A starts its release. A must not remove the lock while B holds the guard (B is about
+   * to unlink the path, and would delete any lock created in between); it waits, and once B has removed A's instance
+   * and taken the lock, A's release leaves B's lock alone.
+   */
+  releaseWaitsForBreakerOfItsInstance(lib, dir) {
+    const target = join(dir, 'ledger.json');
+    const lockPath = `${target}.lock`;
+    const staleMs = 10_000;
+    const clock = virtualClock();
+    const bRecord = `${B_PID} ${FIXTURE_TIME} successor-b\n`;
+    const envB = lib.resolveLockEnv({ pid: B_PID, probePid: pidTable({ [A_PID]: 'alive', [B_PID]: 'alive' }), ...clockMembers(clock) });
+    let releasing = false;
+    let bGuard = '';
+    let bDone = false;
+    let refusals = 0;
+    let unlinkedUnderForeignGuard = false;
+    const fsA = hookLockFs(lib.nodeFs, (op, arg, call) => {
+      if (releasing && bGuard === '' && (op === 'createExclusive' || op === 'unlink')) {
+        // B inspects A's lock, finds it stale, takes the guard for that instance and re-checks it: B is inside its break.
+        const got = lib.inspectLockFile(lockPath, envB);
+        assert.ok(got.kind === 'present' && got.snap.ageMs > staleMs, "precondition: B sees A's lock as stale");
+        bGuard = lib.reclaimGuardPath(lockPath, got.snap, 1);
+        writeFileSync(bGuard, guardRecord({ hostname: hostname(), pid: B_PID, uptime_s: uptime() }, 'breaker-b'), { flag: 'wx' });
+      } else if (refusals > 0 && !bDone && arg === lockPath) {
+        // B completes its break (unlink A's instance, take the lock, remove its guard) while A waits.
+        unlinkSync(lockPath);
+        writeFileSync(lockPath, bRecord, { flag: 'wx' });
+        unlinkSync(bGuard);
+        bDone = true;
+      }
+      if (op === 'unlink' && arg === lockPath && bGuard !== '' && !bDone) unlinkedUnderForeignGuard = true;
+      try {
+        return call();
+      } catch (e) {
+        if (op === 'createExclusive' && arg === bGuard && lib.fsErrorCode(e) === 'EEXIST') refusals++;
+        throw e;
+      }
+    });
+    const envA = { pid: A_PID, fs: fsA, probePid: pidTable({ [A_PID]: 'alive', [B_PID]: 'alive' }), ...clockMembers(clock) };
+    lib.withFileMutex(target, () => {
+      clock.advance(staleMs + 1000);
+      releasing = true;
+    }, { staleMs, env: envA });
+    assert.ok(!unlinkedUnderForeignGuard, "A's release never removed the lock while B held the guard of that instance");
+    assert.ok(refusals > 0, "A's release was turned away by B's guard at least once");
+    assert.ok(bDone, 'B completed its break while A waited');
+    assert.equal(readFileSync(lockPath, 'utf8'), bRecord, "B's lock survives A's release");
+    assert.deepEqual(guardFiles(dir), [], 'no guard is left behind');
+  },
+
+  /**
+   * A release whose own instance guard cannot be removed. A transient error (an antivirus scanner or indexer holding
+   * the file) makes the unlink of the lock fail, and the unlink of the guard fails as well while the lock is on disk,
+   * so the guard stays behind, owned by this live process, beside the lock instance it guards. Nobody is using that
+   * guard: the release's next attempt must not wait for it, and the guard is removed once the instance is gone.
+   * Second part: when the faults outlast every attempt of the release, the lock and this process's guards stay. Another
+   * process then cannot break the lock (the guards' owner is alive); this process's own next call on the target, once
+   * the lock is older than staleMs, removes its guards and the lock and enters.
+   */
+  releaseRecoversFromItsOwnLeftoverGuard(lib, dir) {
+    for (const part of ['recovers', 'gives-up'] as const) {
+      const target = join(dir, `${part}.json`);
+      const lockPath = `${target}.lock`;
+      const staleMs = 10_000;
+      const clock = virtualClock();
+      let releasing = false;
+      let lockUnlinkFaults = part === 'recovers' ? 1 : Number.POSITIVE_INFINITY;
+      let guardUnlinkFaults = 0;
+      const fsA = hookLockFs(lib.nodeFs, (op, arg, call) => {
+        if (releasing && op === 'unlink' && typeof arg === 'string') {
+          if (arg === lockPath && lockUnlinkFaults > 0) {
+            lockUnlinkFaults--;
+            throw errnoError('EBUSY', 'unlink');
+          }
+          if (arg.startsWith(`${lockPath}.reclaim-`) && existsSync(lockPath)) {
+            guardUnlinkFaults++;
+            throw errnoError('EBUSY', 'unlink');
+          }
+        }
+        return call();
+      });
+      const pids = pidTable({ [A_PID]: 'alive', [B_PID]: 'alive' });
+      const envA = { pid: A_PID, fs: fsA, probePid: pids, ...clockMembers(clock) };
+      lib.withFileMutex(target, () => { releasing = true; }, { staleMs, env: envA });
+      releasing = false;
+      assert.ok(guardUnlinkFaults > 0, `precondition (${part}): the release's guard could not be removed while the lock was on disk`);
+      const envB = { pid: B_PID, probePid: pids, ...clockMembers(clock) };
+      if (part === 'recovers') {
+        assert.ok(!existsSync(lockPath), `(${part}) the release completed although its own guard was left on disk`);
+        assert.deepEqual(guardFiles(dir), [], `(${part}) the guard left behind was removed once the lock was gone`);
+        assert.equal(lib.withFileMutex(target, () => 'B entered', { staleMs, timeoutMs: 1000, env: envB }), 'B entered', `(${part}) another process takes the lock at once`);
+        continue;
+      }
+      assert.ok(existsSync(lockPath), `precondition (${part}): the release gave up and left the lock`);
+      assert.ok(guardFiles(dir).length > 0, `precondition (${part}): this process's guards are on disk`);
+      clock.advance(staleMs + 1000);
+      assert.throws(() => lib.withFileMutex(target, () => 0, { staleMs, timeoutMs: 300, env: envB }), /could not acquire/, `(${part}) another process waits: the guards' owner is alive`);
+      assert.equal(lib.withFileMutex(target, () => 'A entered', { staleMs, timeoutMs: 1000, env: envA }), 'A entered', `(${part}) this process's next call on the target recovers`);
+      assert.ok(!existsSync(lockPath), `(${part}) and releases`);
+      assert.deepEqual(guardFiles(dir), [], `(${part}) every guard this process left behind is removed`);
+    }
   },
 
   /** A dead lock is removed only while it is still the inspected instance: other bytes, or the same bytes in a new file, survive. */

@@ -53,7 +53,9 @@
     { "name": "oracle-crosscheck", "run": ["@python", "-I", "tests/oracle/lattice_noise_oracle.py", "--check", "build/clang-cl/outputs.json"], "timeoutSec": 900,
       "marker": "ORACLE-CROSSCHECK-OK" },
     { "name": "no-engine-includes", "run": ["ctest", "--preset", "clang-cl", "--no-tests=error", "-R", "^no_engine_includes$"], "timeoutSec": 120, "expectedTests": 1,
-      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] }
+      "marker": "100% tests passed", "forbid": ["The following tests did not run", "Not Run", "***Skipped"] },
+    { "name": "figure-check", "run": ["@python", "-I", "tools/render_sphere_map.py", "--check"], "timeoutSec": 300,
+      "marker": "SPHERE-MAP-FIGURE-OK" }
   ],
   "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-05", "LL-08", "LL-09", "LL-14"] }
 }

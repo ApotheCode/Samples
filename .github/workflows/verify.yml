@@ -1,0 +1,125 @@
+# @provenance new
+#
+# Public continuous integration for the portable verification gates.
+#
+# Both jobs run the repository's own orchestrator, scripts/verify-all.mjs, on a
+# clean checkout, then scripts/ci-report.mjs, which lists every gate and step as
+# EXECUTED (pass or fail) or SKIPPED with its reason and fails the job on any
+# failure or on a skip that is not listed below. Nothing here needs CUDA
+# hardware, Unreal Engine, credentials or private repositories; those steps are
+# skipped and reported as not verified by CI. The specialist evidence (GPU, UE
+# plugin build) stays in docs/VERIFICATION.md.
+#
+# - ubuntu: the TypeScript packages 01-04 (type check, lint, tests, build), the
+#   static gates (provenance, registers, file-type policy and secret scan) and
+#   the pipeline's own tests. The isolated samples declare windows-x64 only, so
+#   they are skipped here by platform.
+# - windows: the same gates, plus every isolated sample's CPU steps: Python
+#   (06, 12), TypeScript (08, 10) and native C++ with MSVC and clang-cl (07, the
+#   CPU reference of 09, the engine-free core of 11). The clang-cl float goldens
+#   of sample 07 are pinned to LLVM 19.1.7, which is installed explicitly.
+
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ubuntu:
+    name: Ubuntu (TypeScript packages, static gates)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18"
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: verify-all
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-all.mjs --receipt "$RUNNER_TEMP/verify-all.json"
+          echo "verify-all exit code $? (0 PASS, 1 FAIL, 2 INCOMPLETE); the report step applies the CI policy"
+      - name: Report executed, failed and skipped checks
+        if: always()
+        shell: bash
+        run: >-
+          node scripts/ci-report.mjs --receipt "$RUNNER_TEMP/verify-all.json"
+          --title "Ubuntu"
+          --expect-platform-skips
+          --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-all-ubuntu
+          path: ${{ runner.temp }}/verify-all.json
+          if-no-files-found: warn
+
+  windows:
+    name: Windows (packages, static gates, Python, TypeScript and C++ samples)
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: |
+            3.12
+            3.14
+      - name: Install LLVM 19.1.7 (the clang-cl goldens are pinned to it)
+        run: choco install llvm --version=19.1.7 --allow-downgrade --yes --no-progress
+      - name: Record toolchain versions
+        shell: pwsh
+        run: |
+          py -0p
+          cmake --version
+          clang-cl --version
+          & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property catalog_productDisplayVersion
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: verify-all
+        shell: bash
+        run: |
+          set +e
+          node scripts/verify-all.mjs --receipt "$RUNNER_TEMP/verify-all.json"
+          echo "verify-all exit code $? (0 PASS, 1 FAIL, 2 INCOMPLETE); the report step applies the CI policy"
+      - name: Report executed, failed and skipped checks
+        if: always()
+        shell: bash
+        run: >-
+          node scripts/ci-report.mjs --receipt "$RUNNER_TEMP/verify-all.json"
+          --title "Windows"
+          --expect-skip "09-cuda-deterministic-stencil/configure-cuda"
+          --expect-skip "09-cuda-deterministic-stencil/build-cuda"
+          --expect-skip "09-cuda-deterministic-stencil/test-cuda"
+          --expect-skip "09-cuda-deterministic-stencil/mutation-round"
+          --expect-skip "09-cuda-deterministic-stencil/compute-sanitizer"
+          --expect-skip "11-ue5-pharmacokinetics-plugin/ue-build-plugin"
+          --summary "$GITHUB_STEP_SUMMARY"
+      - name: Keep the receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-all-windows
+          path: ${{ runner.temp }}/verify-all.json
+          if-no-files-found: warn

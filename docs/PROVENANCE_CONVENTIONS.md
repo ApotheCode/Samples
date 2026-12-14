@@ -88,7 +88,7 @@ Each package and isolated sample has a `provenance.json` with this shape. In a s
 ```
 
 `scripts/verify-provenance.mjs` runs in every `npm run verify` and checks that:
-1. every source, test and configuration file in a package is listed, and every listed file exists;
+1. every source, test and configuration file in a package is listed, and every listed file exists. Generated output (`node_modules`, `.next`, `coverage`, `out`, `dist`, `build`, `.venv`, `__pycache__`, `.pytest_cache`, `TestResults`, `bin`, `obj` and `*.tsbuildinfo`) is skipped only when the root is the top of a git work tree and nothing beneath it is tracked, so a tracked file there must also be listed. A symbolic link or junction inside a package is an error whatever its name, except inside a skipped, untracked generated-output directory, which is not entered;
 2. classifications and origins are valid, and only derived files name origins;
 3. each file header agrees with the manifest: `@provenance`, every `@origin`, and exactly the modification ids in `@changes`;
 4. every modification id resolves, and each `sanitised-adaptation` lists at least one;
@@ -97,7 +97,7 @@ Each package and isolated sample has a `provenance.json` with this shape. In a s
 
 ### Defect identifiers
 
-Defects use neutral identifiers of the form `P<package>-D<nn>`. `defects[].origin` is the production origin of the code that contained the defect, or `portfolio-adaptation` for a defect introduced while adapting the code and corrected before release. `defects[].files` names the file or files in this repository where the defect was fixed or documented.
+Defects use neutral identifiers of the form `P<package>-D<nn>`. `defects[].origin` is the production origin of the code that contained the defect, or `portfolio-adaptation` for a defect introduced while adapting the code. Such a defect is normally corrected before release; one corrected after a release says so in its description (P11-D05). `defects[].files` names the file or files in this repository where the defect was fixed or documented.
 
 The `defects` list covers only code that this repository includes.
 

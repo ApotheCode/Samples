@@ -12,7 +12,8 @@
         "M-10-02",
         "M-10-03",
         "M-10-04",
-        "M-10-05"
+        "M-10-05",
+        "M-10-35"
       ]
     },
     {
@@ -52,7 +53,11 @@
         "M-10-15",
         "M-10-16",
         "M-10-17",
-        "M-10-29"
+        "M-10-29",
+        "M-10-32",
+        "M-10-33",
+        "M-10-34",
+        "M-10-37"
       ]
     },
     {
@@ -101,7 +106,9 @@
         "M-10-26",
         "M-10-27",
         "M-10-28",
-        "M-10-31"
+        "M-10-31",
+        "M-10-36",
+        "M-10-38"
       ]
     },
     {
@@ -592,6 +599,55 @@
       "type": "test-adaptation",
       "description": "Added a scenario that, on fresh adapters, refuses an empty string, a non-array and an unknown parameter and asserts that no driver module, driver or session was created, with a positive control.",
       "reason": "Guards M-10-29 (shown by a mutant)."
+    },
+    {
+      "id": "M-10-32",
+      "file": "src/adapter.ts",
+      "type": "defect-fix",
+      "description": "Value normalisation and row building store every key with Object.defineProperty as an own enumerable data property, on ordinary objects. Plain assignment of a database-derived key named __proto__ (a property key, map key or column alias) called the inherited setter instead: an object or null value replaced the result's prototype and any other primitive was ignored, so the key vanished from Object.keys and JSON output.",
+      "reason": "Fixes P10-D06. Found by an independent review and reproduced on the previous code; every legitimate key name is now preserved. Ordinary objects (not null-prototype ones) keep the public types and JSON serialisation unchanged."
+    },
+    {
+      "id": "M-10-33",
+      "file": "src/adapter.ts",
+      "type": "defect-fix",
+      "description": "A rejected driver-module load, or a rejected driver creation for a URI, is removed from its cache when it rejects, so the next call retries it. Concurrent callers during a pending load or creation still share one promise and all see its outcome; a successful load or driver is still reused.",
+      "reason": "Fixes P10-D07. Found by an independent review and reproduced on the previous code: a rejected module load was cached for the life of the adapter and a rejected driver creation until close(), so one transient failure made every later call fail."
+    },
+    {
+      "id": "M-10-34",
+      "file": "src/adapter.ts",
+      "type": "comment-edit",
+      "description": "The file comment states that the server-enforced privileges of the connecting database user are the authorisation boundary, and that the READ access mode, registry and guard are defence in depth; the moduleLoader comment describes the retry after a failed load.",
+      "reason": "Accuracy: the access mode is declared by the client and is not an authorisation control."
+    },
+    {
+      "id": "M-10-35",
+      "file": "src/guard.ts",
+      "type": "comment-edit",
+      "description": "Corrected the description of layer 5 (session access mode READ) and the boundary statement written under M-10-01: the authorisation boundary is the server-enforced privileges of a database user granted only read privileges; all five layers, the READ access mode included, are defence in depth and mistake prevention.",
+      "reason": "Accuracy: the access mode is chosen by the client, so it cannot bind other code that holds the same credentials."
+    },
+    {
+      "id": "M-10-36",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "Added three scenarios: special property names (__proto__, constructor, prototype, toString, hasOwnProperty, valueOf) kept as own data properties in maps, nested lists, node- and relationship-shaped values, JSON input and row columns, with the prototype unchanged; a failed module load shared by concurrent callers and then retried; a failed driver creation retried.",
+      "reason": "Regression tests for P10-D06 (M-10-32) and P10-D07 (M-10-33); each fails on the previous code and is guarded by mutants."
+    },
+    {
+      "id": "M-10-37",
+      "file": "src/adapter.ts",
+      "type": "defect-fix",
+      "description": "The module loader's result is wrapped in Promise.resolve before the rejection handler of M-10-33 is attached, so a loader that returns any thenable is adopted as await would adopt it. The loader is still called synchronously on the first call, so concurrent first callers still share one load. The cache comment now also states that a successful module load is kept for the life of the adapter and is not reset by close().",
+      "reason": "Fixes P10-D08. Found by the review of M-10-33 and reproduced: a loader returning a thenable without a catch method failed with 'pending.catch is not a function', where the code before M-10-33 had accepted it."
+    },
+    {
+      "id": "M-10-38",
+      "file": "test/scenarios/adapter.ts",
+      "type": "test-adaptation",
+      "description": "Added a scenario in which the module loader returns a plain thenable that first rejects and then fulfils: the rejection propagates its own error, the next call loads again and succeeds, and the fulfilled load is cached.",
+      "reason": "Regression test for M-10-37; it fails on the previous code and is guarded by a mutant."
     }
   ],
   "defects": [
@@ -644,6 +700,36 @@
       "description": "The probe classified SHOW DATABASES rows one by one. In a cluster the command returns one row per hosting server, so a database with one member still starting appeared in both the online and the offline lists, and because the offline check runs first, the probe reported a database that was serving reads as offline. Rows are now merged by name.",
       "status": "fixed-in-portfolio",
       "regression_test": "test/scenarios/probe.ts"
+    },
+    {
+      "id": "P10-D06",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/adapter.ts"
+      ],
+      "description": "Value normalisation and row building copied keys by plain assignment. A database-derived key named __proto__ (a property key, map key or column alias) invoked the inherited setter instead of creating a property: the key vanished from the result, so Object.keys and JSON output lost it, and an object or null value replaced the result's prototype (any other primitive value was ignored). Fixed by M-10-32: every key is now stored as an own data property.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/adapter.ts"
+    },
+    {
+      "id": "P10-D07",
+      "origin": "ai-content-engine",
+      "files": [
+        "src/adapter.ts"
+      ],
+      "description": "The driver-module load and the per-URI driver creation were cached as promises on first use and never cleared, so a rejected load was returned to every later call for the life of the adapter, and a rejected driver creation to every later call for that URI until close(): one transient failure made every later query fail without loading or creating again. Fixed by M-10-33: a rejected promise is removed from its cache, so the next call retries, while concurrent callers still share a pending load or creation. The first version of that fix had its own defect, recorded as P10-D08.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/adapter.ts"
+    },
+    {
+      "id": "P10-D08",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "src/adapter.ts"
+      ],
+      "description": "The M-10-33 fix for P10-D07, as first written, attached its rejection handler with pending.catch(...) on the module loader's raw result, so a loader that returned a thenable without a catch method failed with 'pending.catch is not a function', where the code before M-10-33 had accepted it. Introduced in this repository and corrected before release by M-10-37: the loader's result is wrapped in Promise.resolve first. A regression scenario uses such a loader, and a mutant restores the unwrapped call.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "test/scenarios/adapter.ts"
     }
   ],
   "excluded": [

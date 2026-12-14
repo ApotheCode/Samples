@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin native-simulation-codebase
-// @changes M-09-04, M-09-05, M-09-06, M-09-07, M-09-08, M-09-09
+// @changes M-09-04, M-09-05, M-09-06, M-09-07, M-09-08, M-09-09, M-09-36
 
 // Device kernels and the per-step launch sequence of a passive-tracer advection-diffusion
 // stencil on a periodic latitude-longitude grid.
@@ -10,7 +10,15 @@
 // (y - height/2) * dlat, so row 0 lies exactly on the south pole (-90 degrees) and the
 // last row at 90 degrees - dlat. There is no neighbour beyond the first and last rows.
 // The tracer is normalised to [0,1]. mask[i] is 1 for an ocean (active) cell and 0 for
-// land (inactive); land values are held fixed.
+// land (inactive); land values are held fixed. Other mask values are not validated: the
+// advection-diffusion kernel treats any non-zero value as ocean, while the blend and the
+// accumulator treat only 1 as ocean and only 0 as land.
+//
+// The first and last rows. Their own meridional advection and diffusion terms are 0, but
+// the stencils of rows 1 and height-2 read them, so they are one-way boundaries: they feed
+// their neighbours and receive nothing back. The width cells of row 0 all lie on the south
+// pole, but they are evolved as separate cells, by the zonal terms only. Nothing makes them
+// one value, and nothing connects the grid across a pole.
 //
 // One step (advance_step) is two kernels:
 //   1. advect_diffuse_kernel: forward-Euler centred advection-diffusion with the polar caps
@@ -202,6 +210,19 @@ namespace tracer_stencil
     // d_scratch is a second buffer of the same size; its contents are undefined on entry and
     // on exit. All launches go to the default stream, so each kernel sees the complete
     // output of the previous one. The two pointers are swapped by reference.
+    //
+    // Error handling is the caller's. advance_step returns nothing, checks nothing and does
+    // not synchronise; the launches are asynchronous. A caller must call cudaGetLastError()
+    // for launch and configuration errors, and synchronise for errors raised while a kernel
+    // runs. tests/gpu_parity_tests.cu does both once, after the last step of a run, so it
+    // detects that some launch failed but not which one. No CUDA error is raised for a wrong
+    // or non-finite value, or for an out-of-range access that stays inside an allocation.
+    // The harness's comparison with the CPU reference (tolerance kTolStep * steps * G) and
+    // its closed-form cases detect a wrong finite value; its finiteness check detects a
+    // non-finite value; its guard rows and compute-sanitizer detect out-of-range accesses.
+    // Not checked in advance: the int index y * width + x needs width * height <= 2^31 (an
+    // overflow raises no error of its own), and the launch grid must fit the device's limits
+    // (a launch that exceeds them fails, and cudaGetLastError() reports it).
     //------------------------------------------------------------
     inline void advance_step(double*& d_field, double*& d_scratch,
                              const double* d_u, const double* d_v, const unsigned char* d_mask,

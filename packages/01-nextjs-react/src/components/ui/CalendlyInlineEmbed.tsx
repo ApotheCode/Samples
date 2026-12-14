@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin company-website
-// @changes M-01-07, M-01-08, M-01-09, M-01-10, M-01-11, M-01-12
+// @changes M-01-07, M-01-08, M-01-09, M-01-10, M-01-11, M-01-12, M-01-29
 
 'use client'
 
@@ -30,6 +30,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 import { Button } from '@/components/ui/Button'
+import { validateBookingUrl } from '@/lib/bookingUrl'
 
 const REDIRECT_SECONDS = 10
 
@@ -72,7 +73,10 @@ export function isCalendlyScheduledEvent(data: unknown): data is CalendlySchedul
 }
 
 interface CalendlyInlineEmbedProps {
-  /** Full Calendly event URL, validated by the caller. */
+  /**
+   * Full Calendly event URL. The component re-checks it with
+   * validateBookingUrl and does not initialise the widget if it is rejected.
+   */
   url: string
   /** Fixed height of the embed container in px. Defaults to 900. */
   height?: number
@@ -141,11 +145,17 @@ export function CalendlyInlineEmbed({
 
   // ── Calendly widget init & postMessage listener ────────────────────────────
 
+  // The widget script, not this component, creates the iframe from `url`. The
+  // URL is therefore checked here as well as by the caller: anything other than
+  // an https://calendly.com/<path> URL (see validateBookingUrl) leaves the
+  // region empty and the widget uninitialised. The normalised URL is passed on.
   const initWidget = useCallback(() => {
     if (initialized.current || !containerRef.current || !window.Calendly) return
+    const checked = validateBookingUrl(url)
+    if (!checked.ok) return
     initialized.current = true
     window.Calendly.initInlineWidget({
-      url,
+      url: checked.url,
       parentElement: containerRef.current,
     })
   }, [url])

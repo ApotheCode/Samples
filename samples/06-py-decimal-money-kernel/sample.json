@@ -31,11 +31,11 @@
     }
   ],
   "steps": [
-    { "name": "tests-py314", "run": ["@python-3-14", "-I", "-B", "tests/run_tests.py", "--expect", "67"], "timeoutSec": 300,
+    { "name": "tests-py314", "run": ["@python-3-14", "-I", "-B", "tests/run_tests.py", "--expect", "70"], "timeoutSec": 300,
       "marker": "MONEY-KERNEL-TESTS-OK", "forbid": ["MONEY-KERNEL-TESTS-FAIL", "Traceback (most recent call last)", "skipped="] },
     { "name": "mutation-controls-py314", "run": ["@python-3-14", "-I", "-B", "tests/mutation_controls.py"], "timeoutSec": 600,
       "marker": "MUTATION-CONTROLS-OK", "forbid": ["MUTATION-CONTROLS-FAIL", "SURVIVED", "Traceback (most recent call last)"] },
-    { "name": "tests-py312", "run": ["@python-3-12", "-I", "-B", "tests/run_tests.py", "--expect", "67"], "timeoutSec": 300,
+    { "name": "tests-py312", "run": ["@python-3-12", "-I", "-B", "tests/run_tests.py", "--expect", "70"], "timeoutSec": 300,
       "marker": "MONEY-KERNEL-TESTS-OK", "forbid": ["MONEY-KERNEL-TESTS-FAIL", "Traceback (most recent call last)", "skipped="] },
     { "name": "mutation-controls-py312", "run": ["@python-3-12", "-I", "-B", "tests/mutation_controls.py"], "timeoutSec": 600,
       "marker": "MUTATION-CONTROLS-OK", "forbid": ["MUTATION-CONTROLS-FAIL", "SURVIVED", "Traceback (most recent call last)"] }

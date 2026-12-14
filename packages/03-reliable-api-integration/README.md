@@ -48,6 +48,26 @@ const { text } = await provider.generate({ prompt, signal: request.signal });
 - **The SDK client's credentials, host and log level are pinned.** The provider builds the SDK client with the injected key, the injected base URL (or `https://api.anthropic.com`), no bearer token and the `warn` log level, so `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_LOG` have no effect. (At the `debug` level the SDK prints every request body, prompts included.) The SDK still adds the headers named in `ANTHROPIC_CUSTOM_HEADERS`, but the `x-api-key` and `Authorization` headers are set explicitly, so that variable cannot replace the key or add a bearer token.
 - **Configuration errors fail fast.** The constructor throws `TypeError` for an empty model and `RangeError` for a non-integer value or one outside its range: `timeoutMs` 1 to 2^31-1, `baseDelayMs` 0 to 2^31-1, `maxRetries` 0 to 100, and `maxTokens` at least 1.
 
+## Retry-After and retry safety
+
+`ClaudeTextProvider.generate()` follows this policy. The tests in `test/claudeProvider.test.ts` ("Retry-After policy" and "retry safety") pin it.
+
+| Failure | Retried? | Wait before the next attempt |
+| --- | --- | --- |
+| 429 (`rate_limit`) | yes | `max(exponential, Retry-After)` |
+| 500 and above, including 529 (`server_error`; there is no upper bound at 599) | yes | `max(exponential, Retry-After)` |
+| Per-attempt timeout, the SDK's connection-timeout error, an `AbortError` that neither signal caused, or a status-less error whose message (or a `cause` up to three levels down) matches the timeout pattern (`timeout`) | yes | exponential |
+| Network failure matched by message or `cause` (`fetch failed`, `ENOTFOUND`, `ECONNREFUSED`, `network`), which is how the SDK reports a dropped connection (`network`) | yes | exponential |
+| Caller abort, before or during an attempt or during a backoff (`cancelled`) | no | none |
+| Any other 4xx, including 408 and 409 (`bad_request`) | no, except one resend without `temperature` after a 400 that rejects it, which does not use the retry budget | none |
+| Anything else (`unknown`), for example an empty text response, or an error that only carries the code `ECONNRESET` and a message such as `socket hang up` | no | none |
+
+- *Exponential* is `baseDelayMs * 2^(attempt-1)`, capped at 2^31-1 ms, with no jitter.
+- *Retry-After* is read from the error's headers and parsed by `parseRetryAfterMs` at the injected clock. Delta-seconds (all digits, surrounding whitespace allowed) and an exact HTTP-date (IMF-fixdate, RFC 850 or asctime) are accepted, and the result is capped at 60 s. A missing header, `0`, a negative, fractional, signed or exponent value, a list such as `5, 10`, text, a date with extra text, an impossible date and a date in the past all leave the exponential backoff in force. A header can therefore lengthen the wait but never shorten it, and it is never honoured beyond 60 s. The `retry-after-ms` header is not read.
+- There is no overall deadline. With `maxRetries: n`, a call makes at most `n + 1` attempts (`n + 2` when the resend without `temperature` happens), each bounded by `timeoutMs`, and waits at most `n` times, each at most `max(exponential, 60 s)`. With the defaults (3 retries, 1 s base, 180 s timeout) and no temperature resend, that is at most 4 attempts of 180 s and 3 waits of 60 s, 15 minutes in all. Pass `signal: AbortSignal.timeout(ms)` for an overall bound.
+
+**Retry safety.** A Messages API call is a POST that is not idempotent, and the provider sends no idempotency key. A timeout, a dropped connection or a 5xx can occur after the API has accepted and processed the request. The retry then sends the identical request body again, so the same generation can run, and be billed, more than once, and any result of the earlier attempt is lost. A 429 or 529 says the request was refused rather than processed, so retrying it is not expected to duplicate work, but the provider does not rely on that distinction. `healthCheck()` goes through the same path. Callers that cannot accept a duplicate should set `maxRetries: 0` and handle failures themselves. `withRetry` in `src/retry.ts` re-runs whatever function it is given, so the same caution applies to any non-idempotent operation wrapped in it; with a random source that returns values in [0, 1), as `Math.random` does, its total wait is at most `(maxAttempts - 1) * maxDelayMs` (the jittered delay is not clamped, so an injected `random` of 1 or more can exceed it).
+
 ## Correctness and reliability mechanisms
 
 - Cancellation is checked before any retry, and the backoff sleep is itself abortable. A caller abort during a backoff ends with `kind: 'cancelled'` and no further request.

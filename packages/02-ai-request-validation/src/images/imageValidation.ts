@@ -1,14 +1,31 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-02-18, M-02-19, M-02-20
+// @changes M-02-18, M-02-19, M-02-20, M-02-35
 
 /**
- * Offline image validation — inspect raw downloaded bytes WITHOUT any decoder,
- * network, or provider. Detect the format from magic bytes (PNG / JPEG), parse the
- * pixel dimensions from the header, and reject anything corrupt, partial, empty, or
- * of an unsupported format. Fail-closed: an image that cannot be positively parsed
- * and bounded is rejected, so a bad/partial download is never registered as a real
- * asset. Pure + deterministic.
+ * Offline structural checks on raw downloaded image bytes, with no decoder,
+ * network, or provider. Pure and deterministic. Four different things are involved,
+ * and only the first three are done:
+ *
+ * 1. Format identification: the PNG 8-byte signature or the JPEG SOI marker (FF D8).
+ *    Bodies under 24 bytes are rejected first; anything else is rejected as an
+ *    unsupported format.
+ * 2. Dimension inspection: for PNG, the first chunk header must declare length 13
+ *    and type IHDR, and width and height are read from its first 8 data bytes; the
+ *    rest of the IHDR data and its CRC are not read. For JPEG, width and height come
+ *    from the first start-of-frame segment reached by walking the marker segments.
+ *    Zero and over-cap sizes are rejected.
+ * 3. Truncation detection: the body must end with the PNG IEND chunk (its type and
+ *    fixed CRC) or the JPEG EOI marker (FF D9). Only the final bytes are compared.
+ *    This rejects a partial download whose last bytes are not the end marker, but it
+ *    is not a guarantee: a body cut where it happens to end on the same bytes, or one
+ *    with bytes missing from the middle, is accepted.
+ * 4. Decoding: NOT done. Chunk CRCs are not computed (the IEND CRC is only compared
+ *    as a fixed constant in step 3). The IDAT stream, the JPEG tables and scan data,
+ *    and even the presence of IDAT or a scan, are not checked. A body with a valid
+ *    header and trailer but corrupt image data is accepted.
+ *
+ * Fail-closed within those checks: bytes that do not pass all three are rejected.
  */
 
 export type ImageMime = 'image/png' | 'image/jpeg';
@@ -52,8 +69,9 @@ function parsePng(b: Uint8Array): ImageInspection {
   const height = dv.getUint32(20, false);
   const dims = boundDims('image/png', width, height);
   if (!dims.ok) return dims;
-  // Completeness: a valid PNG terminates with the IEND chunk. A header-valid but
-  // truncated download (cut off mid-IDAT) is rejected here (partial-download defense).
+  // Truncation check: a valid PNG terminates with the IEND chunk. A header-valid
+  // download cut off before its end (for example mid-IDAT) is rejected here. Only the
+  // last 8 bytes are compared; the chunks in between are not walked or CRC-checked.
   if (!endsWith(b, PNG_IEND_TAIL)) return { ok: false, mime: 'image/png', width, height, reason: 'PNG truncated (missing IEND end chunk — partial download?)' };
   return dims;
 }
@@ -84,8 +102,10 @@ function parseJpeg(b: Uint8Array): ImageInspection {
       const width = dv.getUint16(i + 7, false);
       const dims = boundDims('image/jpeg', width, height);
       if (!dims.ok) return dims;
-      // Completeness: a valid JPEG terminates with EOI (FF D9). A file cut off mid-scan
-      // retains a reachable SOF header but no EOI — reject it (partial-download defense).
+      // Truncation check: a valid JPEG terminates with EOI (FF D9). A file cut off
+      // mid-scan keeps a reachable SOF header; unless its last 2 bytes happen to be
+      // FF D9, it is rejected here. Only the last 2 bytes are compared; the segments
+      // after the SOF, and the scan data, are not read.
       if (!(b[b.length - 2] === 0xff && b[b.length - 1] === 0xd9)) return { ok: false, mime: 'image/jpeg', width, height, reason: 'JPEG truncated (missing EOI end marker — partial download?)' };
       return dims;
     }
@@ -104,7 +124,11 @@ function boundDims(mime: ImageMime, width: number, height: number): ImageInspect
   return { ok: true, mime, width, height, reason: null };
 }
 
-/** Detect the format from magic bytes and parse dimensions. Never throws. */
+/**
+ * Identify the format from its signature, read the dimensions from the header and
+ * require the end marker (see the module comment). Does not decode the image data,
+ * so `ok: true` does not mean the image is decodable. Never throws.
+ */
 export function inspectImage(bytes: Uint8Array | null | undefined): ImageInspection {
   if (!bytes || bytes.length === 0) return { ok: false, mime: null, width: 0, height: 0, reason: 'empty body' };
   if (bytes.length < MIN_IMAGE_BYTES) return { ok: false, mime: null, width: 0, height: 0, reason: `body too small (${bytes.length} bytes) to be a valid image` };
@@ -155,11 +179,14 @@ function optionsError(opts: ImageBytesOptions): string | null {
 }
 
 /**
- * Full validation of downloaded image bytes against a requested spec. Rejects
- * corrupt/partial/unsupported/empty bytes and, when expected dimensions are given,
- * a gross aspect-ratio mismatch (providers may round the exact pixel count, so the
- * check is on aspect ratio within a tolerance, not exact equality). Invalid options
- * are rejected rather than ignored. Fail-closed.
+ * Validate downloaded image bytes against a requested spec: the structural checks of
+ * inspectImage (format signature, header dimensions, end marker; no decoding), a
+ * minimum body size and, when expected dimensions are given, a gross aspect-ratio
+ * mismatch (providers may round the exact pixel count, so the check is on aspect
+ * ratio within a tolerance, not exact equality). Empty and unsupported bodies, and a
+ * body whose final bytes are not the end marker, are rejected; a body with corrupt
+ * image data between an intact header and trailer is not. Invalid options are rejected
+ * rather than ignored.
  */
 export function validateImageBytes(bytes: Uint8Array | null | undefined, opts: ImageBytesOptions = {}): ImageValidationResult {
   const minBytes = opts.minBytes ?? 64;

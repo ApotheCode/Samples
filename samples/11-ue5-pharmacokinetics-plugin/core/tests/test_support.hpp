@@ -103,4 +103,7 @@ namespace kinetics_test
 
     // Negative controls (mutation_controls.cpp).
     void check_mutation_controls(Checker& c);
+
+    // Zero dose and the IV route selector (edge_case_checks.cpp).
+    void check_zero_dose_and_route(Checker& c);
 }

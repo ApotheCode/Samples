@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-08-04, M-08-05, M-08-06, M-08-07, M-08-08, M-08-25
+// @changes M-08-04, M-08-05, M-08-06, M-08-07, M-08-08, M-08-25, M-08-28, M-08-29, M-08-33
 
 /**
  * A cross-process mutex for SHORT read-modify-write critical sections on one file (an append-only ledger or log).
@@ -13,17 +13,48 @@
  *
  * A holder that died inside the section (a kill between create and unlink) cannot block everyone forever: a lock whose
  * recorded pid is no longer running, or that is older than `staleMs`, is broken. The sections this guards take
- * microseconds to milliseconds, so either condition means the holder is gone. THE CONTRACT IS THEREFORE SHORT
- * SECTIONS: a live holder whose section outlasts `staleMs` can have its lock broken. If the lock still cannot be taken
- * within `timeoutMs` the call THROWS: the caller fails closed rather than proceeding unserialised.
+ * microseconds to milliseconds, so either condition normally means the holder is gone. If the lock still cannot be
+ * taken within `timeoutMs` the call THROWS: the caller fails closed rather than proceeding unserialised.
  *
- * BREAKING IS ATOMIC, AND A RELEASE REMOVES ONLY ITS OWN LOCK. "The holder is gone, unlink the path" would delete
- * whatever was at the path by then: two processes breaking the same dead lock could both enter, the second having
- * deleted the first's live lock; and a holder whose lock had been broken as stale would delete its successor's lock on
- * release. A dead lock is removed through stale-lock.ts (under a guard scoped to that lock instance, only while it is
- * still that instance), each lock carries a random token, and a release removes the lock only while it still holds
- * this holder's record. On Windows a lock being deleted answers EPERM / EACCES / EBUSY; that is contention and is
- * retried.
+ * MUTUAL EXCLUSION IS CONDITIONAL. Two sections never overlap as long as no LIVE holder loses its lock. A live holder
+ * loses it (another process breaks it and enters while the first section is still running) when:
+ * - its section outlasts `staleMs`, measured by the breaker's clock from the lock file's modification time (the record
+ *   write). THE CONTRACT IS THEREFORE SHORT SECTIONS;
+ * - it is paused between creating the lock and writing its record for more than HOLDER_WRITE_GRACE_MS: an empty or
+ *   unparseable record that old is treated as abandoned;
+ * - the breaker's wall clock jumps forward, or runs ahead of the clock that stamped the file's modification time, far
+ *   enough to make the lock look older than `staleMs`;
+ * - its pid looks gone to the breaker: a holder on another host or in another pid namespace (out of scope, see SCOPE);
+ *   or, in theory, a record read while it was being written, whose partial pid names a process that is gone;
+ * - it nests a call on the same target through a second copy of this module, or through another name for the same
+ *   file, which the re-entrancy check below does not recognise, and that call waits past `staleMs` and breaks it;
+ * - something else deletes the lock file, for example an operator acting on the 'stuck' message while a holder runs.
+ * The two sections then overlap, and nothing here detects it.
+ *
+ * BREAKING AND RELEASING ARE INSTANCE-SCOPED. "The holder is gone, unlink the path" would delete whatever was at the
+ * path by then: two processes breaking the same dead lock could both enter, the second having deleted the first's live
+ * lock. "The record is mine, unlink the path" has the same flaw: a holder whose lock was broken as stale between its
+ * ownership read and its unlink would delete its successor's lock, and a third process could then enter beside the
+ * successor. So a dead lock is removed through stale-lock.ts, under a guard scoped to that lock instance and only while
+ * it is still that instance; each lock record carries a random token; and a release goes through the same guarded
+ * protocol: it removes the lock only while it is still the instance carrying this holder's record, and never while
+ * another process holds that instance's guard. A release therefore never removes another holder's lock file, apart
+ * from two theoretical cases: the paused-guard window described in stale-lock.ts, and a holder whose record write
+ * failed (its section never runs), which can recognise its lock only as an empty file and so could remove a
+ * successor's lock that is still empty. It does not undo an overlap that has already happened: if this holder's lock
+ * was broken, its successor's section may have run beside this one. On Windows a lock being deleted answers EPERM /
+ * EACCES / EBUSY; that is contention and is retried.
+ *
+ * A RELEASE THAT CANNOT FINISH within its bounded retries leaves the lock behind. What happens next depends on why:
+ * - another process held the instance's guard throughout: that process is breaking the lock and normally removes it;
+ * - transient errors on the lock throughout, or an unexpected file-system error: the stale rules apply, and another
+ *   process breaks the lock once this process has exited or the lock is older than `staleMs`;
+ * - a guard of this process's own that could not be removed (stale-lock.ts, GUARDS THIS PROCESS COULD NOT REMOVE):
+ *   other processes cannot break the lock while this process runs, and time out. This process's own next call on the
+ *   target removes its guards and the lock once the lock is older than `staleMs`. After this process exits, fewer than
+ *   MAX_GUARDS such guards are stepped over and the lock is broken; MAX_GUARDS of them end as in the next case;
+ * - MAX_GUARDS dead guards for the instance (`stuck`): every later taker walks the same guards and is refused with
+ *   the operator message as well, until an operator removes the lock and its guard files.
  *
  * SYNCHRONOUS ONLY. The section runs to completion before the lock is released. A section that returns a promise
  * would be released before the promise settles, so it is rejected by the type of `fn` and, at run time, with a
@@ -40,7 +71,7 @@
  */
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { resolveLockEnv, type LockEnv } from './lock-env.ts';
-import { fsErrorCode, inspectLockFile, isTransientFsError, removeDeadLock, type LockSnapshot } from './stale-lock.ts';
+import { fsErrorCode, inspectLockFile, isTransientFsError, removeDeadLock, removeLockInstance, type LockSnapshot, type RemoveDeadLockResult } from './stale-lock.ts';
 
 export interface FileMutexOptions {
   /** Give up (throw) after this long. Default 15 s. */
@@ -127,18 +158,29 @@ export function withFileMutex<T>(target: string, fn: () => SyncResult<T>, opts: 
   return result;
 }
 
-/** Remove the lock only while it still carries this holder's record (it may have been broken as stale and re-taken). */
+/** Attempts a release makes before it leaves its lock to the stale rules (about 0.8 s of pauses in all). */
+const RELEASE_TRIES = 50;
+
+/**
+ * Remove this holder's lock: only while the lock at the path is still the instance that carries this holder's record,
+ * and only under that instance's guard (stale-lock.ts), the guard a process breaking the instance takes as well. The
+ * lock may have been broken as stale and re-taken at any point, including between the read below and the removal.
+ * Best effort: it never throws, because it runs in a finally block.
+ */
 function releaseOwn(lockPath: string, record: string, env: LockEnv): void {
-  for (let tries = 0; tries < 50; tries++) {
+  for (let tries = 0; tries < RELEASE_TRIES; tries++) {
     if (tries > 0) env.sleepSync(Math.min(20, tries));
-    let raw: string;
+    const got = inspectLockFile(lockPath, env);
+    if (got.kind === 'transient') continue;
+    if (got.kind !== 'present') return; // already gone, or unreadable: left to the stale rules
+    if (got.snap.raw !== record) return; // broken and re-taken: not this holder's lock any more
+    let removed: RemoveDeadLockResult;
     try {
-      raw = env.fs.readText(lockPath);
-    } catch (e) {
-      if (isTransientFsError(e)) continue;
-      return; // already gone
+      removed = removeLockInstance(lockPath, got.snap, env, 'release');
+    } catch {
+      return; // an unexpected file-system error: left to the stale rules
     }
-    if (raw !== record) return;
-    try { env.fs.unlink(lockPath); return; } catch (e) { if (!isTransientFsError(e)) return; }
+    if (removed === 'removed' || removed === 'stuck') return;
+    // changed: removed or replaced meanwhile, so read it again; busy: a breaker holds this instance's guard, so wait
   }
 }

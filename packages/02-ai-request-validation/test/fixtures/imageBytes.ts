@@ -1,12 +1,18 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-02-21
+// @changes M-02-21, M-02-36
 
 /**
  * Synthetic image byte fixtures. The JPEG arrays are inline literals. PNGs come
  * from a literal 1x1 file and from a small local encoder (signature, IHDR, one
  * deflated IDAT, IEND, all with correct CRCs), so every PNG fixture is a
- * structurally valid, decodable file.
+ * structurally valid, decodable file. The JPEG fixtures carry no quantisation or
+ * Huffman tables and no real scan data, so they are not decodable; they pass because
+ * the validator does not decode. JPEG_1280x720 is structurally complete: SOI, SOF0, a
+ * well-formed SOS header, padding bytes and a separate EOI. JPEG_200x100 is not: its
+ * SOS header declares length 8, so it runs to the end of the array, and the last two
+ * bytes (FF D9) are the final bytes of that header, which only look like EOI. It is
+ * accepted only because the end-marker check compares the final two bytes.
  */
 import { deflateSync } from 'node:zlib';
 
@@ -79,8 +85,8 @@ export const PNG_SQUARE = encodePng(200, 200, [1, 2, 3]);
 export const JPEG_200x100 = new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x64, 0x00, 0xc8, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0xff, 0xd9]);
 export const GARBAGE = new Uint8Array(80).fill(0x7a); // neither PNG nor JPEG magic
 export const TRUNCATED_PNG = PNG_720.slice(0, 12); // signature only, no IHDR
-// A complete 1280x720 (16:9) JPEG: SOI + SOF0(1280x720) + SOS + padded scan data + EOI.
-// Padded > 64 bytes so it clears the default minBytes partial-download check.
+// A structurally complete 1280x720 (16:9) JPEG: SOI + SOF0(1280x720) + SOS + padded scan data + EOI.
+// Padded > 64 bytes so it clears the default minBytes floor.
 export const JPEG_1280x720 = new Uint8Array([
   0xff, 0xd8,
   0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0xd0, 0x05, 0x00, 0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,

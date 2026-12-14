@@ -61,15 +61,19 @@ Scope: every file in this release. The review covers what this repository contai
   - The request validators report untyped input, non-finite caps and unsafe identifiers as errors; they do not coerce them.
   - Path containment is lexical and is enforced for both POSIX and Windows semantics. Package 02's README sets out exactly what it does and does not guarantee, including symbolic links, junctions, hard links and time-of-check races.
   - Asset identifiers are validated separately, which rejects Windows reserved device names.
-  - Untrusted image bytes are structurally validated before use.
+  - Untrusted image bytes are structurally validated before use: the format signature, the header dimensions and the end marker are checked. The image data is not decoded, so a corrupt body with an intact header and trailer is accepted; package 02's README sets out what each check does and does not establish.
 - **External calls are bounded:**
   - Calls have per-attempt timeouts, caller cancellation, capped backoff, strict `Retry-After` parsing and per-host pacing.
+  - Retries resend the non-idempotent Messages API request after a timeout, a dropped connection or a 5xx response, so a generation can run, and be billed, more than once. `maxRetries: 0` turns retries off (see package 03's README).
   - The SDK client's host, credentials and log level cannot be changed through the environment.
 - **Browser integration:**
   - The cross-origin `postMessage` origin is matched exactly, and the payload is type-guarded.
-  - The booking URL is restricted to https on one host.
+  - The booking URL is restricted to https on one host. The page checks it, and the embed component checks it again before it initialises the widget.
   - Links whose final target is `_blank` always carry `noopener noreferrer`.
   - Query parameters rendered by the server are length-capped and shape-checked.
+  - The confirmation page is served with a `Referrer-Policy: no-referrer` response header, with a `no-referrer` meta tag as a fallback. Booking details in its query string can still appear in browser history, in server, proxy or CDN logs, and to scripts on the page (see package 01's README).
+- **Database access (sample 10):** the authorisation boundary is the server-enforced privileges of a database user granted only read privileges, which the deployer configures. The READ access mode, the registry of reviewed queries and the lexical guard are defence in depth and mistake prevention; they are not a substitute for those privileges.
+- **Cross-process file locking (sample 08):** mutual exclusion holds only while every critical section finishes within the stale limit and the other conditions in the sample README ("When mutual exclusion holds") are met. A live holder can otherwise lose its lock, and two sections can then overlap.
 - **Tests never call a production service.** Package 03's integration tests run the real Anthropic SDK against an HTTP server on `127.0.0.1` with a placeholder key. The unit tests inject fakes.
 - **Known limitations** are documented in each package README and in [SANITISATION_REGISTER.md](SANITISATION_REGISTER.md).
 

@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-10-13, M-10-14, M-10-15, M-10-16, M-10-17, M-10-29
+// @changes M-10-13, M-10-14, M-10-15, M-10-16, M-10-17, M-10-29, M-10-32, M-10-33, M-10-34, M-10-37
 
 /**
  * Read-only graph adapter: every graph read goes through here.
@@ -23,9 +23,17 @@
  *  - secrets: this module never logs. It throws raw driver errors upward only to callers that own the redaction
  *    choke-point (toDiagnostic in config.ts), as probe.ts does.
  *
+ * Authorisation boundary: the privileges the server grants the database user the application connects as. Only a
+ * user whose roles carry read privileges alone makes writes impossible; the deployer configures that user, and this
+ * adapter neither creates nor checks it. The READ access mode, the registry and the
+ * guard are defence in depth: they route reads and catch this adapter's own mistakes (the registry and guard before any
+ * I/O, the access mode at the server), but the access mode is declared by the client, and none of them binds other
+ * code that holds the same credentials.
+ *
  * The driver module is injected (`moduleLoader`) and loaded lazily, on the first query that passes every gate
- * (name, guard, profile and parameter validation). Tests
- * run entirely on fakes; an application passes a loader that imports the official driver package (see README).
+ * (name, guard, profile and parameter validation). A rejected load or driver creation is not cached; the next call
+ * retries it. Tests run entirely on fakes; an application passes a loader that imports the official driver package
+ * (see README).
  */
 import { assertReadOnlyCypher, GraphGuardError } from './guard.ts';
 import { READ_QUERY_REGISTRY, type RegistryEntry } from './registry.ts';
@@ -63,8 +71,9 @@ export interface RunNamedResult {
 export interface Neo4jReadAdapterOptions {
   config: GraphConfig;
   /**
-   * Loads the driver module. Called at most once, and only after a query has passed every gate: known name, guard,
-   * configured profile and parameter validation.
+   * Loads the driver module. Called only after a query has passed every gate (known name, guard, configured profile
+   * and parameter validation), once per adapter while loads succeed: a successful load is reused, and concurrent
+   * callers share a pending one. After a load rejects, the next query that passes the gates calls it again.
    */
   moduleLoader: () => Promise<GraphModuleLike>;
   /** Test-only registry override (used to prove guard-before-session). */
@@ -79,7 +88,26 @@ export interface Neo4jReadAdapter {
   close(): Promise<void>;
 }
 
-/** Convert driver values (driver Integers, bigints, nested arrays and objects) to plain JSON with sorted keys. */
+/**
+ * Stores `value` under `key` as an own, enumerable, writable data property of `target`.
+ *
+ * Keys here are database-derived (property keys, map keys, column aliases) and any string is legal, including
+ * `__proto__`. Plain assignment `target['__proto__'] = value` on an ordinary object calls the inherited `__proto__`
+ * setter instead: an object or null value replaces the target's prototype and any other primitive is ignored, so
+ * the key is lost from Object.keys and JSON.stringify. defineProperty creates the property for every name alike. The
+ * targets stay ordinary objects (prototype Object.prototype), not null-prototype objects, so the public types,
+ * deep-equality checks and JSON serialisation behave as for any plain object; an own key such as `toString` then
+ * shadows the inherited method, so results are to be read as data (Object.keys, Object.hasOwn, JSON), not through
+ * inherited methods.
+ */
+function setOwnData(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
+/**
+ * Convert driver values (driver Integers, bigints, nested arrays and objects) to plain JSON with sorted keys. Every own
+ * enumerable string key is kept as an own data property, whatever its name (see setOwnData).
+ */
 export function normalizeGraphValue(value: unknown): unknown {
   if (value === null || value === undefined) return null;
   if (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean') return value;
@@ -96,7 +124,7 @@ export function normalizeGraphValue(value: unknown): unknown {
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const k of Object.keys(value as Record<string, unknown>).sort()) {
-      out[k] = normalizeGraphValue((value as Record<string, unknown>)[k]);
+      setOwnData(out, k, normalizeGraphValue((value as Record<string, unknown>)[k]));
     }
     return out;
   }
@@ -113,25 +141,42 @@ export function createNeo4jReadAdapter(options: Neo4jReadAdapterOptions): Neo4jR
   const registry = options.registry ?? READ_QUERY_REGISTRY;
   const loadModule = options.moduleLoader;
   // Driver cache: one driver per URI (profiles share servers). Per-call state lives entirely in local variables.
+  // Both caches hold promises, so callers that arrive while a load or a creation is pending share it. A promise that
+  // rejects is dropped from its cache (if it is still the cached one), so a later call retries instead of receiving the
+  // same failure on every later call; callers already waiting on it see that failure. The loader's result is
+  // wrapped in Promise.resolve, so a loader that returns any thenable (not only a native Promise) is adopted as await
+  // would adopt it; the loader is still called synchronously, so concurrent first callers still share one load.
+  // A successful module load is kept for the life of the adapter (close() does not reset it); drivers are kept until
+  // close().
   const drivers = new Map<string, Promise<GraphDriverLike>>();
   let modulePromise: Promise<GraphModuleLike> | null = null;
 
   const getModule = (): Promise<GraphModuleLike> => {
-    if (modulePromise === null) modulePromise = loadModule();
+    if (modulePromise === null) {
+      const pending = Promise.resolve(loadModule());
+      modulePromise = pending;
+      pending.catch(() => {
+        if (modulePromise === pending) modulePromise = null;
+      });
+    }
     return modulePromise;
   };
 
   const getDriver = async (uri: string): Promise<GraphDriverLike> => {
     let entry = drivers.get(uri);
     if (!entry) {
-      entry = getModule().then((m) =>
+      const pending = getModule().then((m) =>
         m.driver(uri, m.auth.basic(cfg.username ?? '', cfg.password ?? ''), {
           connectionTimeout: cfg.connectTimeoutMs,
           connectionAcquisitionTimeout: cfg.connectTimeoutMs,
           maxTransactionRetryTime: cfg.maxRetryTimeMs,
         }),
       );
-      drivers.set(uri, entry);
+      drivers.set(uri, pending);
+      pending.catch(() => {
+        if (drivers.get(uri) === pending) drivers.delete(uri);
+      });
+      entry = pending;
     }
     return entry;
   };
@@ -220,7 +265,7 @@ export function createNeo4jReadAdapter(options: Neo4jReadAdapterOptions): Neo4jR
       const rows = records.slice(0, cfg.maxRows).map((rec) => {
         const row: Record<string, unknown> = {};
         for (const key of rec.keys) {
-          if (typeof key === 'string') row[key] = normalizeGraphValue(rec.get(key));
+          if (typeof key === 'string') setOwnData(row, key, normalizeGraphValue(rec.get(key)));
         }
         return row;
       });

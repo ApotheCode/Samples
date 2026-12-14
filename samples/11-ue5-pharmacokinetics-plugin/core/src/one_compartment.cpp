@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin unreal-game-project
-// @changes M-11-07, M-11-08, M-11-09, M-11-10, M-11-11, M-11-12
+// @changes M-11-07, M-11-08, M-11-09, M-11-10, M-11-11, M-11-12, M-11-29
 
 #include "kinetics/one_compartment.hpp"
 
@@ -145,6 +145,9 @@ namespace kinetics
         Status s = validate(model);
         if (s == Status::ok) { s = validate_dose(dose_mg); }
         if (s != Status::ok) { return { 0.0, s }; }
+        // A zero dose has C(t) = 0 for all t, so its AUC is exactly 0 whatever k is. Only a
+        // positive dose with k == 0 has an unbounded AUC.
+        if (dose_mg == 0.0) { return { 0.0, Status::ok }; }
         if (model.elimination_per_s == 0.0) { return { 0.0, Status::unbounded }; }
         return checked(dose_mg / model.volume_l / model.elimination_per_s);
     }

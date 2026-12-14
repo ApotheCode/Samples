@@ -32,9 +32,9 @@
   ],
   "steps": [
     { "name": "test-python-3.14", "run": ["@python314", "-I", "-B", "tests/run_tests.py"], "timeoutSec": 600,
-      "marker": "SQLGUARD-TESTS-OK ran=66 python=3.14", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] },
+      "marker": "SQLGUARD-TESTS-OK ran=67 python=3.14", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] },
     { "name": "test-python-3.12", "run": ["@python312", "-I", "-B", "tests/run_tests.py"], "timeoutSec": 600,
-      "marker": "SQLGUARD-TESTS-OK ran=66 python=3.12", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] }
+      "marker": "SQLGUARD-TESTS-OK ran=67 python=3.12", "forbid": ["SUITE INCOMPLETE OR FAILING", "FAILED ("] }
   ],
   "licence": { "id": "LicenseRef-ApotheCode-Evaluation-1.0", "thirdPartyNotices": null, "legalLimitations": ["LL-04", "LL-05", "LL-09"] }
 }

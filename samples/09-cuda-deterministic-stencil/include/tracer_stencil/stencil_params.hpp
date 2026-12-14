@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin native-simulation-codebase
-// @changes M-09-01, M-09-02, M-09-03
+// @changes M-09-01, M-09-02, M-09-03, M-09-35
 
 // Parameters of one explicit step of passive-tracer advection-diffusion on a periodic
 // latitude-longitude grid:
@@ -44,6 +44,20 @@ namespace tracer_stencil
     //   advection with explicit diffusion. Outside the band advection is unchanged.
     //
     // Without the caps a [0,1] clamp would hide the polar blow-up instead of preventing it.
+    //
+    // WHAT IS AND IS NOT ENFORCED. These two caps are the only stability measures, and they
+    // act only inside the band. No parameter is validated, and nothing checks the other
+    // necessary conditions of forward-Euler centred advection-diffusion (in each direction,
+    // r <= 0.5 and C^2 <= 2 * r, with r = kappa * dt / h^2 and C = |velocity| * dt / h):
+    // - the meridional diffusion number kappa * dt / dy^2 and the meridional Courant number;
+    // - the zonal Courant number outside the band. Just outside it r_x is at most 0.25, but
+    //   the velocity is not capped: at the band edge (dx^2 = 4 * kappa * dt) the zonal
+    //   Courant number is |u| * sqrt(dt / kappa) / 2.
+    // Wherever the coefficient is not capped (meridionally everywhere, zonally outside the
+    // band), C^2 <= 2 * r reduces to |velocity| <= sqrt(2 * kappa / dt), whatever the
+    // spacing. The caller must choose dt, kappa and the velocities to meet these
+    // conditions; where they are not met the scheme amplifies grid-scale modes and the
+    // clamp then hides the growth. The test parameters do not meet them (see the README).
     constexpr double kDiffusionCap = 0.25;
     constexpr double kAdvectionCap = 0.5;
 }

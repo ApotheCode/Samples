@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-10-01, M-10-02, M-10-03, M-10-04, M-10-05
+// @changes M-10-01, M-10-02, M-10-03, M-10-04, M-10-05, M-10-35
 
 /**
  * Read-only Cypher guard: fail-closed rejection of mutating or administrative text BEFORE any driver, session or
@@ -19,8 +19,14 @@
  *  4. Namespaced-function allowlist: every `a.b(...)` invocation must name an allowed function. Plugin functions are
  *     namespaced, and some of them execute a Cypher string that can be assembled by concatenation, which no keyword
  *     scan can see.
- *  5. Session access mode READ (adapter.ts): the server itself refuses writes even if every client-side layer failed.
- *     That, together with the database role's privileges, is the real boundary; layers 1 to 4 are defence in depth.
+ *  5. Session access mode READ (adapter.ts): the driver declares every transaction a read, which routes it to a
+ *     reader in a cluster and asks the server to refuse writes inside it. The mode is chosen by the client, so it
+ *     guards against this adapter's own mistakes, not against other code holding the same credentials.
+ *
+ * None of these layers is the authorisation boundary. That is the server-enforced privileges of the database user
+ * the application connects as, which must be a user whose roles grant only read privileges. The deployer configures
+ * that user; nothing in this sample creates or checks it. Layers 1 to 5 are defence in depth and
+ * mistake prevention, and they are not a substitute for such a user.
  *
  * Multi-statement note: the Bolt protocol carries one statement per run, and the server rejects `;`-separated input.
  * The `;` rejection here is belt and braces, not the load-bearing defence.
@@ -28,7 +34,8 @@
 
 /**
  * Whole-word mutation and administration keywords rejected anywhere in the text. The list is not proved complete
- * against every server version: it is a lexical layer in front of the server-side READ access mode.
+ * against every server version: it is a lexical layer in front of the server-side READ access mode and the database
+ * user's privileges.
  */
 export const BLOCKED_KEYWORDS: readonly string[] = Object.freeze([
   'CREATE', 'MERGE', 'SET', 'DELETE', 'DETACH', 'REMOVE', 'DROP', 'FOREACH',

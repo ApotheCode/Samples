@@ -2,7 +2,7 @@
 
 A standalone C++17 library of deterministic value noise defined **on the sphere**. It samples a 3-D integer hash lattice at points of the unit sphere, rather than wrapping a 2-D torus around a globe. A Python 3 standard-library oracle cross-checks it.
 
-- **Languages:** C++17 (library and tests); Python 3 (the differential test oracle only).
+- **Languages:** C++17 (library and tests); Python 3 (the differential test oracle and the README figure script only).
 - **Platform:** Windows x64, built with MSVC 19.44 and clang-cl 19.1.7 through the Visual Studio 17 2022 generator.
 - **Dependencies:** the C++ standard library only.
 
@@ -19,6 +19,16 @@ The fix is the coordinate system, not a correction factor. A field sampled at po
 - is periodic in longitude for free;
 - has exactly one value at each pole.
 
+### Figure
+
+![Equirectangular map of one fBm value-noise field on the sphere](docs/sphere-noise-equirectangular.svg)
+
+The map shows one `fbm_sphere` field (base period 6, 5 octaves, gain 0.5, seed 0x6A09E667F3BCC91F), sampled at the centres of a 2° × 2° grid and drawn in equirectangular projection. The grey level is the value, clamped to [0.2, 0.8] and quantised to 16 levels.
+- The left and right edges are the same meridian (±180°). The field has no seam there, because it is sampled at points on the sphere, not on a 2-D tile.
+- The east-west stretching near the poles comes from the projection, not from the noise.
+- The values are computed by the Python oracle, not by the C++ library. The `oracle-crosscheck` step compares the two at the emitter's sample points, which include these parameters, but not at the figure's grid points.
+- The figure is an illustration, not a test. `tools/render_sphere_map.py --check` (the `figure-check` step) regenerates it in memory and fails if the committed SVG differs from what the script and the oracle now produce. The comparison is at the figure's resolution (16 grey levels and a four-decimal value range), so an oracle change too small to move a cell to another grey level is not detected.
+
 ## Implementation approach
 
 | Module | Purpose |
@@ -30,6 +40,7 @@ The fix is the coordinate system, not a correction factor. A field sampled at po
 | `tests/mutation_controls.cpp` | Test-only variants with one design decision removed, used as negative controls by the gates |
 | `tests/reference_checks.cpp` | SplitMix64 reference vectors; integer and float goldens, and their generators |
 | `tests/emit_oracle_outputs.cpp`, `tests/oracle/lattice_noise_oracle.py` | Output emitter and Python differential oracle |
+| `tools/render_sphere_map.py`, `docs/sphere-noise-equirectangular.svg` | Figure script (standard library only; evaluates the field through the oracle) and the SVG it writes |
 | `tests/no_engine_includes.cmake` | Fails if any engine header, type alias or macro appears in the C or C++ sources |
 | `tests/sanitizer_canary.cmake` | Sanitizer build only: proves that AddressSanitizer and UndefinedBehaviorSanitizer are live |
 | `tests/vectors/generate_splitmix64_vectors.c` | Dev-only generator of the SplitMix64 reference vectors. The build compiles it only against a test-only stand-in, for `generator_guards` |
@@ -43,7 +54,7 @@ The fix is the coordinate system, not a correction factor. A field sampled at po
 - **Contrast compensation by sqrt(231/181).** A trilinear blend averages eight corners where the torus's bilinear blend averages four, which lowers contrast. For smootherstep weights with uniform lattice fractions, each axis multiplies the variance by c = 2E[s²] = 181/231, so the factor is sqrt(1/c). It is derived, not fitted. It is exact only where lattice fractions are uniform; at very low frequencies a 2-D shell fills 3-D cells unevenly, and it under-delivers.
 - **Analytic range bound.** A single compensated octave can leave [0,1] by at most 0.5·(sqrt(231/181)−1) ≈ 0.0649. The ridged transform squares r = 1 − |2n − 1|, which therefore lies in [−0.13, 1], so each ridged term, and the ridged output, lies in [0,1].
 - **Warps act on the 3-D position and re-normalise.** The anisotropic warp is anisotropic about the polar axis, not about a local east/north frame, because that frame is undefined at the poles. By the hairy-ball theorem, every continuous anisotropic warp must degenerate somewhere. This one degenerates smoothly toward the poles; the header gives the exact ratio as a function of latitude.
-- **Component seeds of the warp are hashed, not offset.** If they were offset by the octave stride, one component's octave *o* would reuse another component's octave *o+1* seed, and the components would correlate.
+- **Component seeds of the warp are hashed, not offset.** If they were offset by the octave stride, one component's octave *o* would reuse another component's octave *o+1* seed, and the components would correlate. Hashing removes that built-in overlap. It decorrelates the components; it does not make them provably independent, and no test measures their correlation (see Known limitations).
 - **Determinism scope.**
   - Integer hashes are identical on every conforming compiler.
   - Floating-point outputs use `sin`, `cos` and `sqrt`, so they are bit-reproducible only on a fixed toolchain and C runtime. Cross-compiler bit identity is **not** claimed. (At the golden inputs, MSVC 19.44 and clang-cl 19.1.7 happen to agree bit for bit; the goldens are still pinned per toolchain.)
@@ -53,7 +64,7 @@ The fix is the coordinate system, not a correction factor. A field sampled at po
 **What establishes correctness:**
 
 1. **The five analytic gates** (`hemisphere_independence`, `metric`, `pole_and_seam`, `isotropy`, `determinism`). They check properties derived from the specification and from geometry, not values produced by the implementation. They cover:
-   - a mean signed correlation between mirror polar rows against an independent-seed null, over 24 seeds;
+   - a mean signed (Pearson) correlation between mirror polar rows, over 24 seeds, compared with a null that correlates rows drawn from two different seeds. This is a test of decorrelation, not of independence (see Known limitations);
    - an adjacent-sample chord ratio equal to cos(latitude), and monotone polar contraction;
    - one value at each pole, and pole continuity;
    - no pole overshoot for v within 1e-8 of either pole;
@@ -96,6 +107,10 @@ The fix is the coordinate system, not a correction factor. A field sampled at po
 - `kRidgedSphereMean` (0.4588187) is a Monte-Carlo statistic of the idealised model, accurate to about ±2e-5. The header records the estimates. The test suite does not re-measure it.
 - The sanitizer build differs from the release builds in two ways. It links the static C runtime (`/MT`), because the dynamic sanitizer runtime of LLVM 19 cannot hook some functions of the system C runtime DLL on current Windows builds, and the process then crashes before `main`. It also disables the MSVC STL's container-overflow annotations, which need an optional Visual Studio component. Heap, stack and global buffer overflows and use-after-free are still detected.
 - Statistical gates use fixed seeds and margins stated beside each assertion. Each gate is a test of a property over a finite sample, not a proof.
+- **Seeds are decorrelated, not shown to be independent.** Each derived seed is a deterministic function of the caller's seed. Octave seeds add the golden-ratio stride, and the lattice hash mixes every seed through SplitMix64. Warp component seeds are SplitMix64 of the seed XOR a distinct salt. Fields from different seeds therefore look unrelated, but their statistical independence is not established, and the tests do not claim it.
+  - `hemisphere_independence` measures linear correlation only, despite its name. Its statistic is the mean signed Pearson correlation of two mirror polar rows (rows 4 and H-5) over 24 seeds. It makes four checks: for every seed, the spherical row 4 has a spread (max - min) above 0.01; the torus field's mean correlation is above 0.8, so the torus shows the defect; the spherical mean satisfies |mean| ≤ |null mean| + 0.20, where the null is the same statistic for rows drawn from two different seeds; and 2 × |spherical mean| is below the torus mean.
+  - The SplitMix64 reference vectors check the hash's output values, not its statistical quality.
+  - No test measures the correlation between the warp's components, or between octaves.
 
 ## Provenance and authorship
 
@@ -126,7 +141,7 @@ Pinned toolchain:
 - CMake 3.31.4;
 - Visual Studio 2022 17.14 with MSVC 19.44 (toolset 14.44), including the C++ Clang tools (ClangCL platform toolset);
 - LLVM 19.1.7 (clang-cl), installed in the default `Program Files\LLVM` location;
-- Python 3.14 or 3.12, for the oracle only.
+- Python 3.14 or 3.12, for the oracle and the figure check only.
 
 No Visual Studio developer prompt is needed: the presets use the Visual Studio generator.
 
@@ -135,14 +150,18 @@ cmake --preset msvc          && cmake --build --preset msvc          && ctest --
 cmake --preset clang-cl      && cmake --build --preset clang-cl      && ctest --preset clang-cl --no-tests=error
 cmake --preset clang-cl-asan && cmake --build --preset clang-cl-asan && ctest --preset clang-cl-asan --no-tests=error -V
 py -3 -I tests/oracle/lattice_noise_oracle.py --check build/clang-cl/outputs.json
+py -3 -I tools/render_sphere_map.py --check
 ```
 
 Expected markers:
 - `100% tests passed, 0 tests failed out of 11` from the msvc and clang-cl runs;
 - `... out of 12` from the sanitizer run, which adds `sanitizer_canary`;
-- `ORACLE-CROSSCHECK-OK` from the oracle.
+- `ORACLE-CROSSCHECK-OK` from the oracle;
+- `SPHERE-MAP-FIGURE-OK` from the figure check.
 
-`node scripts/verify-all.mjs --only 07-cpp-spherical-lattice-noise` from the repository root runs every declared step in [`sample.json`](sample.json). Its build steps use `--clean-first`, so every expected executable is rebuilt by the run that checks it.
+After a deliberate change to the oracle or the figure script, `py -3 -I tools/render_sphere_map.py --write` regenerates the SVG; review the change before committing it.
+
+`node scripts/verify-all.mjs --only 07-cpp-spherical-lattice-noise --receipt ../verify-all-receipt.json` (the receipt must be outside the repository) from the repository root runs every declared step in [`sample.json`](sample.json). Its build steps use `--clean-first`, so every expected executable is rebuilt by the run that checks it.
 
 Golden generation (a reviewed dev step, run once per toolchain change):
 

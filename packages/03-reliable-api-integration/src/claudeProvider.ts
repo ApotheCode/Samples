@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-03-30, M-03-31, M-03-32, M-03-33, M-03-34, M-03-35, M-03-36, M-03-37, M-03-38, M-03-39, M-03-40, M-03-41, M-03-58, M-03-59, M-03-60
+// @changes M-03-30, M-03-31, M-03-32, M-03-33, M-03-34, M-03-35, M-03-36, M-03-37, M-03-38, M-03-39, M-03-40, M-03-41, M-03-58, M-03-59, M-03-60, M-03-64
 
 /**
  * Text provider for the Anthropic Messages API.
@@ -16,7 +16,17 @@
  *   x-api-key and Authorization headers are pinned, so that variable cannot replace
  *   the key or add a bearer token. It can still add or change other headers.
  * - Retry with exponential backoff on retriable errors (429/5xx/network/timeout).
- *   A Retry-After header on a failed response can lengthen, never shorten, the wait.
+ *   A Retry-After header on a failed response can lengthen, never shorten, the wait:
+ *   it is parsed by parseRetryAfterMs (delta-seconds or an exact HTTP-date, capped at
+ *   60 s), and a missing, unparsable or past value leaves the exponential backoff.
+ *   There is no overall deadline; each attempt has its own timeout.
+ * - Retry safety: a Messages API call is a POST that is not idempotent, and no
+ *   idempotency key is sent. After a timeout, a dropped connection or a 5xx, the API
+ *   may already have processed the request, and the retry sends the identical body
+ *   again, so the generation can run, and be billed, more than once; any result of
+ *   the earlier attempt is lost. A 4xx other than 429 is not retried, apart from the
+ *   single resend without `temperature` after a 400 that rejects it. Callers that
+ *   cannot accept a duplicate set maxRetries to 0 and decide for themselves.
  * - Timeout + caller cancellation via merged AbortSignals. A cancelled caller is
  *   never retried, including while a backoff sleep is in progress.
  * - SDK-internal retries are disabled, so this class owns the retry policy.

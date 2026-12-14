@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-03-50, M-03-51, M-03-61
+// @changes M-03-50, M-03-51, M-03-61, M-03-66
 
 import Anthropic, { APIConnectionTimeoutError } from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
@@ -429,6 +429,119 @@ describe('ClaudeTextProvider: retry budget and backoff', () => {
     expect(err.kind).toBe('cancelled');
     expect(err.message).toBe('cancelled during backoff');
     expect(calls).toBe(1);
+  });
+});
+
+describe('ClaudeTextProvider: Retry-After policy', () => {
+  // Pins existing behaviour. The header is parsed by parseRetryAfterMs at the
+  // injected clock; the wait is max(exponential backoff, parsed value).
+  const NOW = Date.UTC(2030, 0, 15, 10, 0, 0);
+
+  async function firstBackoff(retryAfter: string): Promise<number[]> {
+    let calls = 0;
+    const { provider: p, sleeps } = provider(
+      client(() => { calls++; return calls === 1 ? Promise.reject(httpError(429, 'rate', { 'retry-after': retryAfter })) : Promise.resolve(ok()); }),
+      { maxRetries: 1, baseDelayMs: 100, now: () => NOW },
+    );
+    await p.generate({ prompt: 'q' });
+    return sleeps;
+  }
+
+  it.each([
+    ['delta-seconds', '5', 5000],
+    ['delta-seconds with surrounding whitespace', ' 7 ', 7000],
+    ['an IMF-fixdate 30 s ahead of the clock', 'Tue, 15 Jan 2030 10:00:30 GMT', 30_000],
+    ['an RFC 850 date 30 s ahead', 'Tuesday, 15-Jan-30 10:00:30 GMT', 30_000],
+    ['an asctime date 30 s ahead', 'Tue Jan 15 10:00:30 2030', 30_000],
+    ['a date beyond the ceiling', 'Tue, 15 Jan 2030 11:00:00 GMT', 60_000],
+  ])('waits for %s', async (_label, header, expected) => {
+    expect(await firstBackoff(header)).toEqual([expected]);
+  });
+
+  it.each([
+    ['zero', '0'],
+    ['a negative number', '-5'],
+    ['a fraction', '1.5'],
+    ['a signed number', '+5'],
+    ['an exponent', '1e3'],
+    ['a list of values', '5, 10'],
+    ['text', 'soon'],
+    ['a date in the past', 'Tue, 15 Jan 2030 09:00:00 GMT'],
+    ['a date followed by other text', 'Tue, 15 Jan 2030 10:00:30 GMT x'],
+    ['an impossible date', 'Thu, 31 Feb 2030 10:00:00 GMT'],
+  ])('falls back to the exponential backoff for %s', async (_label, header) => {
+    expect(await firstBackoff(header)).toEqual([100]);
+  });
+
+  it('bounds every wait by max(exponential backoff, 60 s), with no overall deadline', async () => {
+    const { provider: p, sleeps } = provider(
+      client(() => Promise.reject(httpError(429, 'rate', { 'retry-after': '120' }))),
+      { maxRetries: 3, baseDelayMs: 1000 },
+    );
+    expect((await caught(() => p.generate({ prompt: 'q' }))).kind).toBe('rate_limit');
+    expect(sleeps).toEqual([60_000, 60_000, 60_000]);
+  });
+});
+
+describe('ClaudeTextProvider: retry safety', () => {
+  // Pins existing behaviour. generate() sends a non-idempotent POST with no
+  // idempotency key. A retry after a timeout, a 5xx or a dropped connection
+  // sends the identical body again, so a request the API had already processed
+  // runs, and may be billed, twice.
+  function recording(failures: Error[]): { c: MessagesClient; bodies: MessageRequestBody[] } {
+    const bodies: MessageRequestBody[] = [];
+    const c = client((body) => {
+      bodies.push(structuredClone(body));
+      const failure = failures[bodies.length - 1];
+      return failure === undefined ? Promise.resolve(ok()) : Promise.reject(failure);
+    });
+    return { c, bodies };
+  }
+
+  it.each([
+    ['a 500', httpError(500)],
+    ['a 503', httpError(503)],
+    ['a 529', httpError(529)],
+    ['a 429', httpError(429)],
+    ['a connection-timeout error', new APIConnectionTimeoutError()],
+    ['a network failure', new Error('fetch failed')],
+  ])('resends the identical request after %s', async (_label, failure) => {
+    const { c, bodies } = recording([failure]);
+    const { provider: p } = provider(c, { maxRetries: 1, temperature: 0.2 });
+    await p.generate({ prompt: 'same prompt', system: 'sys' });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+  });
+
+  it('resends the identical request after its own per-attempt timeout', async () => {
+    const bodies: MessageRequestBody[] = [];
+    const c = client((body, opts) => new Promise((resolve, reject) => {
+      bodies.push(structuredClone(body));
+      if (bodies.length > 1) { resolve(ok()); return; }
+      const keepAlive = setTimeout(() => undefined, 1000);
+      opts.signal.addEventListener('abort', () => {
+        clearTimeout(keepAlive);
+        reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+      });
+    }));
+    const { provider: p } = provider(c, { maxRetries: 1, timeoutMs: 10 });
+    await p.generate({ prompt: 'same prompt' });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+  });
+
+  it.each([400, 401, 403, 404, 408, 409, 413, 422])('sends a request answered with %i exactly once', async (status) => {
+    const { c, bodies } = recording([httpError(status)]);
+    const { provider: p } = provider(c, { maxRetries: 3 });
+    expect((await caught(() => p.generate({ prompt: 'q' }))).kind).toBe('bad_request');
+    expect(bodies).toHaveLength(1);
+  });
+
+  it('sends a request exactly once when maxRetries is 0', async () => {
+    const { c, bodies } = recording([httpError(503)]);
+    const { provider: p } = provider(c, { maxRetries: 0 });
+    expect((await caught(() => p.generate({ prompt: 'q' }))).kind).toBe('server_error');
+    expect(bodies).toHaveLength(1);
   });
 });
 

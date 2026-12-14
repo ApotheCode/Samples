@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { symlinkSync, readFileSync, writeFileSync } from "node:fs";
+import { symlinkSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { validateSampleManifest } from "../lib/catalog.mjs";
 import { fixture, cleanup, repoRoot, writeFiles } from "./helpers.mjs";
 
@@ -55,7 +55,6 @@ function repo(extra = {}) {
     [`${psEntry.path}/src/Guard.psm1`]: "# @provenance sanitised-adaptation\n# @origin demo-origin\n# @changes M-05-01\n\n#Requires -Version 7.6\nfunction Test-Demo { $true }\n",
     [`${psEntry.path}/src/Spec.psm1`]: "# @provenance new\n# @basis Doe, J. (2001). A demo method.\n\nfunction Get-Spec { 1 }\n",
     [`${psEntry.path}/tests/run.ps1`]: "# @provenance new\n\n'DEMO-TESTS-OK'\n",
-    [`${psEntry.path}/out/ignored.log`]: "build output under out/, which is always skipped\n",
     ...extra,
   });
 }
@@ -206,6 +205,106 @@ test("review regression: newly commentable types need headers, and a header belo
     const r = verify(dir);
     assert.equal(r.status, 1, r.stdout);
     for (const k of Object.keys(files)) assert.match(r.stdout, new RegExp(`${k.replace(".", "\\.")}: header @provenance 'null'`), k);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+// Review regression (FSCAN-1c): node_modules, .next, coverage, dist and out were skipped
+// unconditionally and *.tsbuildinfo files were dropped, before the tracked-file rule, so a
+// tracked file there escaped the "every file is listed" check. The fixtures below are
+// synthetic; the generated-output files are deliberately absent from provenance.json.
+const generatedOutput = {
+  [`${psEntry.path}/dist/bundle.js`]: "export const bundled = 1;\n",
+  [`${psEntry.path}/tsconfig.tsbuildinfo`]: "{}\n",
+  [`${psEntry.path}/src/out/report.txt`]: "nested output\n",
+  [`${npmEntry.path}/node_modules/fixturepkg/index.js`]: "module.exports = 1;\n",
+  [`${npmEntry.path}/.next/cache/.tsbuildinfo`]: "{}\n",
+};
+const gitInit = (dir) => execFileSync("git", ["init", "-q", dir], { stdio: "pipe" });
+const gitAdd = (dir, ...paths) => execFileSync("git", ["-C", dir, "add", "-f", "--", ...paths], { stdio: "pipe" });
+
+test("review regression: a tracked file in a generated-output directory, or a tracked .tsbuildinfo, must be listed (FSCAN-1c)", () => {
+  const dir = repo(generatedOutput);
+  try {
+    gitInit(dir);
+    gitAdd(dir, ".");
+    const r = verify(dir);
+    assert.equal(r.status, 1, r.stdout);
+    for (const at of ["05-pwsh-demo-guard/dist/bundle.js", "05-pwsh-demo-guard/tsconfig.tsbuildinfo", "05-pwsh-demo-guard/src/out/report.txt", "01-demo-npm/node_modules/fixturepkg/index.js", "01-demo-npm/.next/cache/.tsbuildinfo"])
+      assert.ok(r.stdout.includes(`${at}: not listed in provenance.json (tracked file in a generated-output location)`), `${at}\n${r.stdout}`);
+    assert.match(r.stdout, /verify-provenance: 5 error\(s\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test("review regression: the same generated output untracked in a git work tree is skipped (FSCAN-1c)", () => {
+  const dir = repo(generatedOutput);
+  try {
+    gitInit(dir);
+    gitAdd(dir, "package.json", "catalog.json", "scripts", npmEntry.path + "/src", npmEntry.path + "/provenance.json", psEntry.path + "/src/Guard.psm1");
+    const r = verify(dir);
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /verify-provenance: 0 error\(s\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test("review regression: a tracked path differing only in case from the generated-output directory is still checked (FSCAN-1c)", () => {
+  const dir = repo({ [`${psEntry.path}/DIST/held.js`]: "export const held = 1;\n" });
+  try {
+    gitInit(dir);
+    gitAdd(dir, ".");
+    renameSync(join(dir, psEntry.path, "DIST"), join(dir, psEntry.path, "dist"));
+    const r = verify(dir);
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stdout.includes("05-pwsh-demo-guard/dist/held.js: not listed in provenance.json (tracked file in a generated-output location)"), r.stdout);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test("review regression: outside a git work tree generated output is walked and checked (FSCAN-1c)", () => {
+  const dir = repo(generatedOutput);
+  try {
+    const r = verify(dir);
+    assert.equal(r.status, 1, r.stdout);
+    for (const at of ["05-pwsh-demo-guard/dist/bundle.js", "05-pwsh-demo-guard/tsconfig.tsbuildinfo", "05-pwsh-demo-guard/src/out/report.txt", "01-demo-npm/node_modules/fixturepkg/index.js", "01-demo-npm/.next/cache/.tsbuildinfo"])
+      assert.ok(r.stdout.includes(`${at}: not listed in provenance.json (generated-output location outside a git work tree)`), `${at}\n${r.stdout}`);
+    assert.match(r.stdout, /verify-provenance: 5 error\(s\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test("review regression: a .git that git cannot resolve is an error, and the tree is walked as outside git (FSCAN-1c)", () => {
+  const dir = repo({ ".git/placeholder.txt": "not a repository\n", [`${psEntry.path}/dist/bundle.js`]: "export const bundled = 1;\n" });
+  try {
+    const r = verify(dir);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /ERROR \.git: git work tree unresolved \(/);
+    assert.ok(r.stdout.includes("05-pwsh-demo-guard/dist/bundle.js: not listed in provenance.json (generated-output location outside a git work tree)"), r.stdout);
+    assert.match(r.stdout, /verify-provenance: 2 error\(s\)/);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test("review regression: an untracked junction with a generated-output name is still a link inside a sample (FSCAN-1c)", () => {
+  const dir = repo();
+  try {
+    gitInit(dir);
+    gitAdd(dir, ".");
+    const sample = join(dir, "samples", "05-pwsh-demo-guard");
+    symlinkSync(join(sample, "src"), join(sample, "build"), "junction");
+    symlinkSync(join(sample, "src"), join(sample, "linked.tsbuildinfo"), "junction");
+    const r = verify(dir);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /ERROR 05-pwsh-demo-guard\/build: symbolic link or junction inside a sample/);
+    assert.match(r.stdout, /ERROR 05-pwsh-demo-guard\/linked\.tsbuildinfo: symbolic link or junction inside a sample/);
+    assert.match(r.stdout, /verify-provenance: 2 error\(s\)/);
   } finally {
     cleanup(dir);
   }

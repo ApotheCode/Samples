@@ -122,6 +122,42 @@ describe('CalendlyInlineEmbed', () => {
     expect(initInlineWidget).toHaveBeenCalledTimes(1)
   })
 
+  // The widget script builds its iframe from the URL it is given, so the
+  // component checks the URL itself instead of relying on every caller.
+  // Built at run time so the source text holds no literal credentialed URL.
+  const withCreds = new URL(EVENT_URL)
+  withCreds.username = 'user'
+  withCreds.password = 'pass'
+  it.each([
+    'https://example.com/booking',
+    'https://calendly.com.example.org/intro',
+    'https://sub.calendly.com/intro',
+    'http://calendly.com/example-account/intro',
+    'https://calendly.com:8443/example-account/intro',
+    withCreds.href,
+    'https://calendly.com/',
+    'javascript:alert(1)',
+    '//example.com/booking',
+    '',
+  ])('does not initialise the widget for the URL %j', (badUrl) => {
+    const initInlineWidget = vi.fn()
+    window.Calendly = { initInlineWidget }
+    render(<CalendlyInlineEmbed url={badUrl} />)
+    act(() => scriptOnLoad.current?.())
+    expect(initInlineWidget).not.toHaveBeenCalled()
+  })
+
+  it('passes the normalised URL to the widget', () => {
+    const initInlineWidget = vi.fn()
+    window.Calendly = { initInlineWidget }
+    render(<CalendlyInlineEmbed url="  https://CALENDLY.com:443/example-account/intro  " />)
+    expect(initInlineWidget).toHaveBeenCalledTimes(1)
+    expect(initInlineWidget).toHaveBeenCalledWith({
+      url: EVENT_URL,
+      parentElement: screen.getByRole('region', { name: 'Booking widget' }),
+    })
+  })
+
   it('ignores scheduled-event messages from any other origin', () => {
     render(<CalendlyInlineEmbed url={EVENT_URL} />)
     post(SCHEDULED, 'https://example.com')

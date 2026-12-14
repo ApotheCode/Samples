@@ -76,7 +76,8 @@
         "M-01-09",
         "M-01-10",
         "M-01-11",
-        "M-01-12"
+        "M-01-12",
+        "M-01-29"
       ]
     },
     {
@@ -110,7 +111,8 @@
       ],
       "modifications": [
         "M-01-15",
-        "M-01-16"
+        "M-01-16",
+        "M-01-30"
       ]
     },
     {
@@ -178,6 +180,10 @@
       "classification": "new"
     },
     {
+      "path": "src/proxy.ts",
+      "classification": "new"
+    },
+    {
       "path": "src/app/page.tsx",
       "classification": "new"
     },
@@ -223,6 +229,10 @@
     },
     {
       "path": "test/pages.test.tsx",
+      "classification": "new"
+    },
+    {
+      "path": "test/proxy.test.ts",
       "classification": "new"
     },
     {
@@ -430,6 +440,20 @@
       "type": "defect-fix",
       "description": "formatDateTime checks the date and time fields before formatting. It rejects values the Date parser would roll over to a different instant (a day outside the month, hour 24) and checks the month, minute and second ranges. It also returns null when the parser yields an invalid date (for example an offset of +24:00).",
       "reason": "P01-D04: the confirmation page displayed a different date from the one supplied."
+    },
+    {
+      "id": "M-01-29",
+      "file": "src/components/ui/CalendlyInlineEmbed.tsx",
+      "type": "api-change",
+      "description": "initWidget checks the url prop with validateBookingUrl before initialising the widget and passes the normalised URL on. A URL that is rejected (not https, a host other than exactly calendly.com, a non-default port, credentials or a root path) leaves the embed region empty and the widget uninitialised. The url prop comment no longer says the URL is validated by the caller.",
+      "reason": "The widget script builds its iframe from the URL it is given. The component accepted any URL from its caller and passed it on unchanged, so its safety depended on every caller validating first. The /book page already validates, so this is a second check at the component boundary."
+    },
+    {
+      "id": "M-01-30",
+      "file": "src/app/thank-you/page.tsx",
+      "type": "api-change",
+      "description": "The page metadata sets referrer: 'no-referrer', which renders <meta name=\"referrer\" content=\"no-referrer\">. A comment above the metadata lists the booking details the page reads from its query string, explains that the meta applies only to requests started after it is parsed (Next.js renders it after the stylesheet and script tags in <head>), points to the Referrer-Policy response header that src/proxy.ts sends for this route, and names the channels that neither covers.",
+      "reason": "The page URL can carry the invitee's name and email address. The meta referrer is a fallback for the Referrer-Policy response header: on its own it does not cover the stylesheet and script requests that precede it in <head>. Neither affects browser history, server or CDN logs, or scripts on the page."
     }
   ],
   "defects": [

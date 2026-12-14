@@ -1,6 +1,6 @@
 # @provenance sanitised-adaptation
 # @origin python-application-codebase
-# @changes M-06-12, M-06-13, M-06-14, M-06-15, M-06-16, M-06-20
+# @changes M-06-12, M-06-13, M-06-14, M-06-15, M-06-16, M-06-20, M-06-23
 
 """Tests for money_kernel.money (standard-library unittest only)."""
 
@@ -216,6 +216,64 @@ class MoneyContextTests(unittest.TestCase):
         self.assertEqual(
             str(quantize_cents(aud("1E+31"), RoundingPolicy.HALF_EVEN)), "AUD 1" + "0" * 31 + ".00"
         )
+
+    def test_kernel_results_ignore_every_ambient_context_setting(self) -> None:
+        # Regression test for P06-D07: money_context copied the caller's
+        # context and pinned only precision, rounding and four traps. An extra trap the
+        # caller had enabled (Inexact, Rounded) made an ordinary division raise,
+        # a narrowed Emin silently cut 1E-30 / 3 to 6 digits, a narrowed Emax
+        # made a 7-digit sum overflow, and a caller clamp of 1 rewrote a large
+        # product's exponent. Every kernel context is now built from fixed
+        # values, so each result below has exactly its default-context
+        # representation: as_tuple() compares sign, digits and exponent, not
+        # just numeric value. The caller's capitals setting is not tested: the
+        # kernel writes no exponent text (format_decimal is fixed-point), so it
+        # has no observable effect.
+        def results() -> tuple[object, ...]:
+            return tuple(
+                amount.as_tuple()
+                for amount in (
+                    (aud("1") / 3).amount,
+                    (aud("1E-30") / 3).amount,
+                    (aud("1000000") + aud("1")).amount,
+                    (aud("1E+30") * 1).amount,
+                    (-aud("1234.5678")).amount,
+                    quantize_cents(aud("2.005"), RoundingPolicy.HALF_EVEN).amount,
+                    round_to_tick(aud("10.001"), THREE_BAND, Side.BUY).amount,
+                )
+            )
+
+        expected = results()
+        self.assertEqual(expected[0], D("0." + "3" * MONEY_PRECISION).as_tuple())
+        self.assertEqual(expected[1], D("3." + "3" * (MONEY_PRECISION - 1) + "E-31").as_tuple())
+        self.assertEqual(expected[3], D("1E+30").as_tuple())
+        all_signals = (decimal.Clamped, decimal.DivisionByZero, decimal.Inexact, decimal.InvalidOperation,
+                       decimal.Overflow, decimal.Rounded, decimal.Subnormal, decimal.Underflow,
+                       decimal.FloatOperation)
+        hostile = {
+            "prec 6, ROUND_DOWN, no traps": dict(prec=6, rounding=decimal.ROUND_DOWN, traps=()),
+            "every signal trapped": dict(traps=all_signals),
+            "narrow Emin": dict(Emin=-3),
+            "narrow Emax": dict(Emax=5),
+            "clamp 1 with Emax 40": dict(Emax=40, clamp=1),
+        }
+        for label, settings in hostile.items():
+            with self.subTest(context=label), decimal.localcontext() as outer:
+                traps = settings.pop("traps", None)
+                for name, value in settings.items():
+                    setattr(outer, name, value)
+                if traps is not None:
+                    for signal in all_signals:
+                        outer.traps[signal] = signal in traps
+                outer.clear_flags()
+                self.assertEqual(results(), expected)
+                with self.assertRaises(decimal.DivisionByZero):  # the kernel's own traps still apply
+                    _ = aud("1") / 0
+                with exact_context():
+                    with self.assertRaises(decimal.Inexact):
+                        _ = D("1E+20") - D("1E-20")
+                # The caller's context is unchanged by the kernel.
+                self.assertFalse(any(outer.flags[s] for s in all_signals))
 
 
 # -- Money ---------------------------------------------------------------------------

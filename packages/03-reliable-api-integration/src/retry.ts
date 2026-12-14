@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin research-ingestion
-// @changes M-03-20, M-03-21, M-03-22, M-03-23, M-03-24, M-03-25, M-03-26, M-03-57
+// @changes M-03-20, M-03-21, M-03-22, M-03-23, M-03-24, M-03-25, M-03-26, M-03-57, M-03-65
 
 // Bounded retry with exponential backoff and full jitter, and the classification
 // of which failures are transient.
@@ -22,6 +22,16 @@
 //     than it asked. A NaN from the hook counts as "no value" and the backoff applies.
 //   - The policy's delays must be integers in [0, MAX_DELAY_MS], the largest delay a
 //     Node.js timer honours; a longer timer would fire after 1 ms.
+//   - withRetry re-runs `fn` and knows nothing about what it does. A failure such as a
+//     timeout, a reset connection or a 5xx can arrive after the server has acted on the
+//     request, so wrapping a non-idempotent operation (a POST that creates or charges
+//     for something) can run it more than once. Wrap only operations that are safe to
+//     repeat, or make them safe, for example with an idempotency key the server honours.
+//   - There is no overall deadline. With a random source that returns values in
+//     [0, 1), as Math.random does, the total wait is at most (maxAttempts - 1) *
+//     maxDelayMs, plus the time the attempts themselves take. backoffDelayMs does
+//     not clamp the jittered value, so an injected random of 1 or more can exceed
+//     maxDelayMs on a wait.
 //   - Per-host request spacing is a separate concern, handled by ./rateLimiter.
 
 export type Sleeper = (ms: number) => Promise<void>;

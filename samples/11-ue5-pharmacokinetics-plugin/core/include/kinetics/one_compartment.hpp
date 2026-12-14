@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin unreal-game-project
-// @changes M-11-01, M-11-02, M-11-03, M-11-04, M-11-05, M-11-06
+// @changes M-11-01, M-11-02, M-11-03, M-11-04, M-11-05, M-11-06, M-11-30
 
 // One-compartment pharmacokinetics in closed form, as an engine-agnostic C++17 core.
 //
@@ -14,6 +14,13 @@
 //   (ka > 0, Bateman function):
 //       S(k, ka, t) = (exp(-k t) - exp(-ka t)) / (ka - k)        for ka != k
 //                   = t * exp(-k t)                              for ka == k
+//
+// ROUTE SELECTOR. ka == 0 selects the IV bolus route. It is not an absorption rate of
+// zero. In the absorption model, ka -> 0+ absorbs nothing in finite time (C -> 0), and
+// the IV bolus is the limit ka -> infinity. The model is therefore discontinuous at
+// ka == 0 by design: a tiny positive ka gives a tiny concentration, ka == 0 the full IV
+// curve. A dose that is not absorbed at all is a dose of 0, not ka == 0. The test
+// zero_dose_and_route pins this behaviour.
 //
 // S is symmetric in (k, ka) and continuous across ka == k: the singularity of the
 // textbook form is removable. bateman_kernel() evaluates S without a branch on the
@@ -48,7 +55,10 @@ namespace kinetics
         double volume_l = 1.0;
         /** First-order elimination rate constant k (1/s). Finite and >= 0. k = clearance / V. */
         double elimination_per_s = 0.0;
-        /** First-order absorption rate constant ka (1/s). Finite and >= 0; 0 selects the IV bolus. */
+        /**
+         * First-order absorption rate constant ka (1/s). Finite and >= 0. 0 is a route selector:
+         * it selects the IV bolus, and does not mean "no absorption" (see the file comment).
+         */
         double absorption_per_s = 0.0;
     };
 
@@ -70,7 +80,7 @@ namespace kinetics
         invalid_absorption,   // ka not finite or ka < 0
         invalid_dose,         // an amount not finite or < 0
         invalid_time,         // a time not finite
-        unbounded,            // the quantity does not exist as a finite number (k == 0)
+        unbounded,            // the quantity does not exist as a finite number (k == 0; see peak, auc_to_infinity)
         non_finite_result     // valid inputs whose result overflows
     };
 
@@ -121,12 +131,21 @@ namespace kinetics
      *   IV bolus: time 0 and D / V.
      *   Absorption with k > 0: t_max = ln(ka / k) / (ka - k) (1 / k when ka == k), evaluated
      *   without cancellation, and C_max = (D / V) * exp(-k * t_max).
-     *   Absorption with k == 0: the concentration rises towards D / V without reaching it,
-     *   so there is no finite peak: Status::unbounded.
+     *   Absorption with k == 0: for a positive dose the concentration rises towards D / V
+     *   without reaching it, so there is no finite peak: Status::unbounded. A zero dose with
+     *   k == 0 also gives Status::unbounded, because no peak time exists. The peak status
+     *   follows t_max, which does not depend on the dose; the AUC status below follows the
+     *   integral, which is 0 for a zero dose.
+     *   Zero dose otherwise: the status is ok and C_max is 0. The time is 0 for the IV bolus
+     *   and, for absorption, the dose-independent t_max above.
      */
     KINETICS_CORE_API Status peak(const OneCompartment& model, double dose_mg, Peak& out) noexcept;
 
-    /** Area under the single-dose curve from 0 to infinity, D / (V k) (mg s / L), for both routes. k == 0: Status::unbounded. */
+    /**
+     * Area under the single-dose curve from 0 to infinity, D / (V k) (mg s / L), for both routes.
+     * A zero dose gives 0 with Status::ok for every k, including k == 0, because C(t) = 0 for all t.
+     * A positive dose with k == 0 gives Status::unbounded (value 0): the integral diverges.
+     */
     KINETICS_CORE_API Result auc_to_infinity(const OneCompartment& model, double dose_mg) noexcept;
 
     /** A stable, lower-case name for a status (for logs and test output). */

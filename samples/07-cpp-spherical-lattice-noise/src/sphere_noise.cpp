@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin native-simulation-codebase
-// @changes M-07-20, M-07-21, M-07-22, M-07-23, M-07-24, M-07-25, M-07-26, M-07-33, M-07-34
+// @changes M-07-20, M-07-21, M-07-22, M-07-23, M-07-24, M-07-25, M-07-26, M-07-33, M-07-34, M-07-37
 
 #include "lattice_noise/sphere_noise.hpp"
 #include "lattice_noise/torus_noise.hpp" // smootherstep, shared so the easing is identical in both fields
@@ -197,16 +197,21 @@ namespace lattice_noise
     SphereDir warp_sphere_aniso(const SphereDir& p, double amp_equatorial, double amp_axial,
         std::int32_t base_period_x, std::int32_t octaves, double gain, std::uint64_t seed)
     {
-        // Three decorrelated components, one per axis. Displacing the position and
-        // re-normalising keeps the result ON the sphere, so the warp is well defined at
-        // every latitude, including the poles.
+        // Three components, one per axis, each an fBm with its own derived seed. Displacing
+        // the position and re-normalising keeps the result ON the sphere, so the warp is well
+        // defined at every latitude, including the poles.
         //
         // THE COMPONENT SEEDS ARE HASHED, NOT OFFSET. Deriving them by ADDING the octave
         // stride 0x9E3779B97F4A7C15 would make component y's octave o draw the SAME seed as
         // component x's octave o + 1, so most octave seeds would be shared outright and
-        // the components would correlate. SplitMix64 of three distinct salts cannot
-        // collide with an additive ladder, so the components stay independent whatever
-        // octave count a caller passes.
+        // the components would correlate. Each component seed is instead SplitMix64 of the
+        // seed XOR a distinct salt. SplitMix64 is a bijection, so the three component seeds
+        // are always distinct, and by construction they are not one additive ladder. Two
+        // octave seeds of different components coincide only if the difference of their
+        // component seeds is a multiple k of the stride with |k| < 12, a chance 64-bit
+        // coincidence.
+        // This decorrelates the components by hashing. It does not establish that they are
+        // statistically independent, and no test measures their correlation.
         const std::uint64_t seed_x = splitmix64(seed ^ 0x51D3A1F0B7C2E965ull);
         const std::uint64_t seed_y = splitmix64(seed ^ 0x2F8B4A6E13C7D059ull);
         const std::uint64_t seed_z = splitmix64(seed ^ 0x7A3E5C91D6482BF7ull);

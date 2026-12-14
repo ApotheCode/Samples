@@ -5,7 +5,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { scanTree } from "../scan-secrets.mjs";
@@ -190,16 +190,18 @@ test("review regression: a tracked file under a cache directory is reported, not
     execFileSync("git", ["init", "-q", dir]);
     execFileSync("git", ["-C", dir, "add", "scripts", "docs"]);
     const k = scanTree(dir).findings.map(([at, kind]) => `${at} ${kind}`);
-    assert.ok(k.some((x) => x.startsWith("docs/build/notes.md tracked-file-in-cache-directory")), k.join("\n"));
+    assert.ok(k.some((x) => x.startsWith("docs/build/notes.md tracked-file-in-skipped-directory")), k.join("\n"));
     assert.ok(k.some((x) => x.startsWith("docs/build/notes.md:1 aws-access-key")), k.join("\n"));
     assert.ok(!k.some((x) => x.startsWith("src/build/")), "untracked cache output must be skipped");
   } finally {
     cleanup(dir);
   }
-  // Outside a git work tree, cache directories are scanned.
+  // Outside a git work tree, cache directories are reported and scanned.
   const plain = fixture({ ...base(), "docs/build/notes.md": `key ${fake.aws()}\n` });
   try {
-    assert.ok(scanTree(plain).findings.some(([at]) => at === "docs/build/notes.md:1"));
+    const p = scanTree(plain).findings.map(([at, kind]) => `${at} ${kind}`);
+    assert.ok(p.includes("docs/build generated-output-outside-git-work-tree"), p.join("\n"));
+    assert.ok(p.some((x) => x.startsWith("docs/build/notes.md:1 ")), p.join("\n"));
   } finally {
     cleanup(plain);
   }
@@ -236,5 +238,83 @@ test("review regression: denylist cs: and norm: entries catch CamelCase and sepa
   } finally {
     cleanup(dir);
     cleanup(list);
+  }
+});
+
+// Regression test for FSCAN-1: node_modules, .next, coverage, out and dist were skipped unconditionally,
+// so a tracked file there (force-added past .gitignore) was never scanned. Every value is synthetic.
+test("review regression: a tracked file under any generated-output directory is reported and scanned (FSCAN-1)", () => {
+  const dirs = ["node_modules", ".next", "coverage", "out", "dist", "pkg/dist", "build"];
+  const files = { ...base(), ".gitignore": "node_modules/\n.next/\ncoverage/\nout/\ndist/\nbuild/\n*.tsbuildinfo\n" };
+  for (const d of dirs) files[`${d}/leak.txt`] = `key ${fake.aws()}\n`;
+  files["pkg/tsconfig.tsbuildinfo"] = `{"k":"${fake.aws()}"}\n`;
+  files["node_modules/fixturepkg/index.js"] = `// untracked ${fake.aws()}\n`;
+  files["web/.next/cache.txt"] = `untracked ${fake.aws()}\n`;
+  files["web/app.tsbuildinfo"] = `{"k":"${fake.aws()}"}\n`;
+  const dir = fixture(files);
+  try {
+    execFileSync("git", ["init", "-q", dir]);
+    execFileSync("git", ["-C", dir, "add", "-f", "scripts", ".gitignore", "pkg/tsconfig.tsbuildinfo", ...dirs.map((d) => `${d}/leak.txt`)], { stdio: "pipe" });
+    const k = scanTree(dir).findings.map(([at, kind]) => `${at} ${kind}`);
+    for (const d of dirs) {
+      assert.ok(k.includes(`${d}/leak.txt tracked-file-in-skipped-directory`), `${d}: ${k.join("\n")}`);
+      assert.ok(k.includes(`${d}/leak.txt:1 aws-access-key`), `${d} not scanned: ${k.join("\n")}`);
+    }
+    assert.ok(k.includes("pkg/tsconfig.tsbuildinfo tracked-generated-file"), k.join("\n"));
+    assert.ok(k.includes("pkg/tsconfig.tsbuildinfo unclassified-file-type .tsbuildinfo"), k.join("\n")); // classified like any file: fails closed
+    assert.ok(!k.some((x) => /^(web\/|node_modules\/fixturepkg\/)/.test(x)), `untracked generated output must stay skipped: ${k.join("\n")}`);
+    assert.equal(k.filter((x) => x === "pkg/dist/leak.txt tracked-file-in-skipped-directory").length, 1, "reported once");
+  } finally {
+    cleanup(dir);
+  }
+  // Outside a git work tree nothing shows the output to be untracked: each location is a finding and is scanned.
+  const plain = fixture({ ...base(), "dist/leak.txt": `key ${fake.aws()}\n`, "pkg/node_modules/fixturepkg/coverage/x.txt": "x\n", "pkg/a.tsbuildinfo": "{}\n", "src/ok.ts": "export const x = 1;\n" });
+  try {
+    const p = scanTree(plain).findings.map(([at, kind]) => `${at} ${kind}`);
+    for (const at of ["dist", "pkg/node_modules", "pkg/a.tsbuildinfo"]) assert.ok(p.includes(`${at} generated-output-outside-git-work-tree`), `${at}: ${p.join("\n")}`);
+    assert.ok(p.includes("dist/leak.txt:1 aws-access-key"), p.join("\n"));
+    assert.ok(!p.some((x) => x.startsWith("pkg/node_modules/fixturepkg/coverage ")), "a nested location is reported once, at the outermost directory");
+    assert.ok(!p.some((x) => x.startsWith("src/")), p.join("\n"));
+  } finally {
+    cleanup(plain);
+  }
+});
+
+// Review regression for FSCAN-1: tracked paths were matched to on-disk names case-sensitively, so on a
+// case-insensitive file system a directory renamed only in case (tracked Dist/, on disk dist/) hid a tracked
+// file from the scan. Every value is synthetic.
+test("review regression: a tracked file stays reported and scanned when its generated directory differs in case (FSCAN-1)", () => {
+  const dir = fixture({ ...base(), "Dist/leak.txt": `key ${fake.aws()}\n`, "out/Leak2.txt": `key ${fake.aws()}\n` });
+  try {
+    execFileSync("git", ["init", "-q", dir]);
+    execFileSync("git", ["-C", dir, "add", "-f", "scripts", "Dist/leak.txt", "out/Leak2.txt"], { stdio: "pipe" });
+    renameSync(join(dir, "Dist"), join(dir, "dist")); // the index keeps Dist/leak.txt
+    renameSync(join(dir, "out", "Leak2.txt"), join(dir, "out", "leak2.txt")); // the index keeps out/Leak2.txt
+    const k = scanTree(dir).findings.map(([at, kind]) => `${at} ${kind}`);
+    assert.ok(k.includes("Dist/leak.txt tracked-file-in-skipped-directory"), k.join("\n"));
+    assert.ok(k.includes("dist/leak.txt:1 aws-access-key"), `renamed directory not scanned: ${k.join("\n")}`);
+    assert.ok(k.includes("out/Leak2.txt tracked-file-in-skipped-directory"), k.join("\n"));
+    assert.ok(k.includes("out/leak2.txt:1 aws-access-key"), `renamed file not scanned: ${k.join("\n")}`);
+  } finally {
+    cleanup(dir);
+  }
+});
+
+// Review regression: when the root holds .git but git does not resolve it as a work tree, the tracked status
+// of generated output is unknown. That is one finding naming the cause, not only a flood of outside-git findings.
+test("review regression: a .git that git cannot resolve is reported once as git-work-tree-unresolved", () => {
+  const dir = fixture({ ...base(), ".git/placeholder.txt": "not a repository\n", "src/ok.ts": "export const x = 1;\n" });
+  try {
+    const k = scanTree(dir).findings.map(([at, kind]) => `${at} ${kind}`);
+    assert.equal(k.filter((x) => x.startsWith(".git git-work-tree-unresolved (")).length, 1, k.join("\n"));
+    assert.ok(!k.some((x) => x.startsWith("src/")), k.join("\n"));
+  } finally {
+    cleanup(dir);
+  }
+  const plain = fixture({ ...base(), "src/ok.ts": "export const x = 1;\n" });
+  try {
+    assert.deepEqual(scanTree(plain).findings, [], "a tree without .git (an export) has no such finding");
+  } finally {
+    cleanup(plain);
   }
 });

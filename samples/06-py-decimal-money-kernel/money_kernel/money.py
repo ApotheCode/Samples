@@ -1,6 +1,6 @@
 # @provenance sanitised-adaptation
 # @origin python-application-codebase
-# @changes M-06-01, M-06-02, M-06-03, M-06-04, M-06-05, M-06-06, M-06-17, M-06-18
+# @changes M-06-01, M-06-02, M-06-03, M-06-04, M-06-05, M-06-06, M-06-17, M-06-18, M-06-22
 
 """Decimal money kernel: one representation for booked money.
 
@@ -12,9 +12,10 @@ Conventions:
 * Floats cross into Decimal at exactly one door, :func:`to_decimal`, which routes
   them through ``str`` (``0.1`` becomes ``Decimal("0.1")``) and rejects non-finite
   values. ``Money`` itself refuses floats.
-* All arithmetic runs in :func:`money_context`, which pins precision and traps
-  invalid operations, division by zero, overflow and any implicit float/Decimal
-  mixing.
+* All arithmetic runs in :func:`money_context`, a context built from fixed
+  values (34 digits, half-even, default exponent limits) that copies nothing
+  from the caller's context and traps invalid operations, division by zero,
+  overflow and any implicit float/Decimal mixing.
 * Rounding is always explicit and named for the bound it protects: amounts the
   payer pays round UP (:attr:`RoundingPolicy.COST_UP`), amounts received round
   DOWN (:attr:`RoundingPolicy.PROCEEDS_DOWN`), simulated execution prices round
@@ -150,22 +151,33 @@ _DECIMAL_LITERAL: Final = re.compile(
 )
 
 
+#: Exponent limits of the kernel's contexts: the decimal module's default values,
+#: fixed here so that neither the caller's context nor a modified
+#: ``decimal.DefaultContext`` changes them.
+_MONEY_EMAX: Final = 999_999
+_MONEY_EMIN: Final = -999_999
+
+
 @contextmanager
 def money_context() -> Iterator[Context]:
     """Local Decimal context for money arithmetic.
 
-    Precision is :data:`MONEY_PRECISION` regardless of the global context, and
-    ``InvalidOperation`` (e.g. NaN comparisons), ``DivisionByZero``,
-    ``Overflow`` and ``FloatOperation`` (any implicit float/Decimal mixing,
-    including ``Decimal(0.1)`` and ``Decimal("1") < 0.5``) raise.
+    The context is built from fixed values and copies nothing from the
+    caller's context: precision :data:`MONEY_PRECISION`, half-even rounding,
+    exponent limits of +/-999999, ``clamp`` 0, ``capitals`` 1 and no flags.
+    Exactly four signals are trapped: ``InvalidOperation`` (e.g. NaN
+    comparisons), ``DivisionByZero``, ``Overflow`` and ``FloatOperation`` (any
+    implicit float/Decimal mixing, including ``Decimal(0.1)`` and
+    ``Decimal("1") < 0.5``). A trap the caller enabled or disabled, or a
+    narrowed exponent range, has no effect inside it. Flags raised inside it
+    do not reach the caller's context.
     """
-    with localcontext() as ctx:
-        ctx.prec = MONEY_PRECISION
-        ctx.rounding = ROUND_HALF_EVEN
-        ctx.clear_flags()
-        for signal in (InvalidOperation, DivisionByZero, Overflow, FloatOperation):
-            ctx.traps[signal] = True
-        yield ctx
+    ctx = Context(prec=MONEY_PRECISION, rounding=ROUND_HALF_EVEN, Emin=_MONEY_EMIN, Emax=_MONEY_EMAX,
+                  capitals=1, clamp=0, flags=[], traps=[])
+    for signal in (InvalidOperation, DivisionByZero, Overflow, FloatOperation):
+        ctx.traps[signal] = True
+    with localcontext(ctx) as active:
+        yield active
 
 
 @contextmanager

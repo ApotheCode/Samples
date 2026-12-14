@@ -191,6 +191,49 @@ class LotBookRegressionTests(unittest.TestCase):
         self.assertEqual(book.consume(D("1"))[0].quantity, D("1"))
         self.assertEqual(book.cost_basis(), aud("1.00"))
 
+    def test_add_refuses_an_acquisition_older_than_the_latest(self) -> None:
+        # Regression test for P06-D06: lots were queued in insertion order,
+        # whatever their acquired_at. A lot dated 1 March added before one dated
+        # 1 January was consumed first, and lots() ("oldest first") listed the
+        # newer lot ahead of the older. add() now refuses an acquisition earlier
+        # than the latest one the book has accepted, so FIFO by insertion is
+        # FIFO by acquisition time. Equal times are allowed and keep insertion order.
+        march, january = T0 + timedelta(days=55), T0 - timedelta(days=4)
+        book = LotBook("AUD")
+        book.add(D("5"), aud("50.00"), march)
+        with self.assertRaisesRegex(ValueError, "acquisition order"):
+            book.add(D("5"), aud("10.00"), january)
+        self.assertEqual([(lot.quantity, lot.basis, lot.acquired_at) for lot in book.lots()],
+                         [(D("5"), aud("50.00"), march)])
+        # Equal acquisition times are accepted and consumed in insertion order.
+        book.add(D("2"), aud("4.00"), march)
+        self.assertEqual([s.basis for s in book.consume(D("6"))], [aud("50.00"), aud("2.00")])
+        # The bound survives disposals: a disposal already taken from the March
+        # lots would have taken the earlier lot first, so the book cannot accept it later.
+        book.consume(D("1"))
+        self.assertEqual(len(book), 0)
+        with self.assertRaisesRegex(ValueError, "acquisition order"):
+            book.add(D("1"), aud("1.00"), january)
+        # An equal instant in another time zone is the same acquisition time.
+        book.add(D("1"), aud("1.00"), march.astimezone(timezone(timedelta(hours=8))))
+        self.assertEqual(book.lots()[0].acquired_at, march)
+
+    def test_book_ignores_ambient_traps_and_exponent_limits(self) -> None:
+        # P06-D07 in the lot book: with the caller's Emax at 5, adding a lot of
+        # 1E+6 overflowed inside exact_context and was reported as "cannot be
+        # represented exactly"; with the caller trapping Rounded, an
+        # informational unit cost raised. Neither depends on the caller now.
+        with decimal.localcontext() as outer:
+            outer.Emax = 5
+            outer.traps[decimal.Rounded] = True
+            book = book_of(("1E+6", "3000000.00"), ("2", "1.00"))
+            self.assertEqual(book.total_quantity(), D("1000002"))
+            self.assertEqual(book.consume(D("3"))[0].basis, aud("9.00"))
+            self.assertEqual(book.lots()[0].unit_cost(), aud("3.00"))
+            average = book.average_unit_cost()  # 2999992.00 / 999999: rounded to 34 digits
+        self.assertEqual(average, book.average_unit_cost())  # the same as in the default context
+        self.assertEqual(len(average.amount.as_tuple().digits), 34)
+
     def test_lot_unit_cost_is_money(self) -> None:
         lot = Lot(D("3"), aud("3.30"), T0)
         self.assertEqual(lot.unit_cost(), aud("1.10"))

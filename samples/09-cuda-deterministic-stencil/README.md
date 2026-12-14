@@ -42,7 +42,7 @@ The engineering problem is **determinism**. Written in place (one buffer, read a
 ### Key decisions and invariants
 
 - **Two buffers per kernel.** Each kernel reads only its input buffer and writes only its output buffer, and `advance_step` swaps the two pointers between kernels. No thread can then read a value that another thread writes in the same launch, so the result does not depend on scheduling. The arithmetic, the neighbour set and the summation order are fixed, so the result is also bitwise fixed for a given binary.
-- **The polar caps bind only where they must.** The zonal diffusion coefficient is capped at 0.25·dx²/dt, so r_x ≤ 0.25, and only where κ·dt > 0.25·dx². In that band the zonal velocity is capped at 0.5·dx/dt, which gives C² ≤ 2·r_x. Without the caps, the clamp would hide a polar blow-up instead of preventing it.
+- **The polar caps bind only where they must.** The zonal diffusion coefficient is capped at 0.25·dx²/dt, so r_x ≤ 0.25, and only where κ·dt > 0.25·dx². In that band the zonal velocity is capped at 0.5·dx/dt, which gives C² ≤ 2·r_x. Without the caps, the clamp would hide a polar blow-up instead of preventing it. The caps are the only stability measures, and they do not cover the rows just outside the band (`P09-D04`; see Known limitations).
 - **Grid convention.** Row y has latitude (y − height/2)·dlat, so row 0 lies exactly on the south pole. That is where the caps matter most: there dx is about 1e-11 m.
 - **The reference is independent and strictly rounded.** It is written as plain loops in a separate host library, and compiled with `/fp:precise` (`-ffp-contract=off` on GCC and Clang). Every operation is therefore rounded once, in program order. The GPU build keeps nvcc's default `--fmad=true`.
 - **The tolerance is derived, then calibrated against measurement.**
@@ -58,7 +58,7 @@ The engineering problem is **determinism**. Written in place (one buffer, read a
 - `cpu_closed_forms`. The reference satisfies every closed form, stays in [0,1] and never changes a land cell. The closed forms:
   - a uniform field is preserved;
   - a sinusoid matches the analytic centred differences within 1e-13;
-  - zonal diffusion conserves each row sum within 1e-12;
+  - with u = v = 0, no land and a field that varies only in longitude, only zonal diffusion acts, and each row sum changes by at most 1e-12 over 50 steps;
   - an isolated cell is left unchanged, and each cell of an isolated pair blends with its partner;
   - the seam cell's blend wraps across longitude 0;
   - a sharp front is clamped exactly.
@@ -133,7 +133,7 @@ Expected markers:
 - `MUTATION-ROUND-OK`;
 - `SANITIZER-ROUND-OK`.
 
-From the repository root, `node scripts/verify-all.mjs --only 09-cuda-deterministic-stencil` runs every step declared in [`sample.json`](sample.json). The GPU steps declare `"requires": ["cuda-gpu", "cuda-toolkit"]`. On a machine without an NVIDIA GPU, or without a CUDA toolkit of release 12.8 or later, they are reported as SKIPPED and the sample as PARTIAL, never as PASS. The CPU steps run everywhere.
+From the repository root, `node scripts/verify-all.mjs --only 09-cuda-deterministic-stencil --receipt ../verify-all-receipt.json` (the receipt must be outside the repository) runs every step declared in [`sample.json`](sample.json). The GPU steps declare `"requires": ["cuda-gpu", "cuda-toolkit"]`. On a machine without an NVIDIA GPU, or without a CUDA toolkit of release 12.8 or later, they are reported as SKIPPED and the sample as PARTIAL, never as PASS. The CPU steps run everywhere.
 
 `cuda-gpu` means an NVIDIA driver is present (`nvidia-smi -L` succeeds); `cuda-toolkit` means `nvcc --version` reports release 12.8 or later. The CUDA steps also need the toolkit's Visual Studio integration. If that integration is missing, `configure-cuda` stops early with a message that names the missing requirement.
 
@@ -144,7 +144,19 @@ compute-sanitizer is found through the `TRACER_STENCIL_COMPUTE_SANITIZER` enviro
 - Only Windows x64 with MSVC and the Visual Studio generator is verified, on one GPU (compute capability 12.0). The CMake code is written to be portable, but other platforms are not verified.
 - Bitwise reproducibility is claimed for a fixed binary on a fixed GPU and driver. Different architectures, compilers or flags may round differently. The reference comparison covers that within the tolerance.
 - The grid convention is asymmetric: row 0 lies on the south pole, and the last row lies one spacing short of the north pole.
-- The scheme is first-order in time and is not conservative near coasts or where the clamp acts. It is a passive-tracer transport step, not a validated physical model. The parameters in the tests are illustrative.
+- The scheme is first-order in time. It is a passive-tracer transport step, not a validated physical model. The parameters in the tests are illustrative.
+- **Stability is enforced only inside the polar band, and no input is validated.** Forward Euler with centred differences needs, in each direction, r ≤ 0.5 and C² ≤ 2r, with r = κ·dt/h² and C = |velocity|·dt/h. These are necessary conditions for the frozen-coefficient (von Neumann) analysis. The polar caps impose them for the zonal direction inside the polar band, where κ·dt > 0.25·dx². Nothing checks the meridional direction, or the zonal direction outside the band. Wherever the coefficient is not capped (meridionally everywhere, zonally outside the band), C² ≤ 2r reduces to |velocity| ≤ sqrt(2κ/dt), whatever the spacing. With the test parameters (κ = 200 m²/s, dt = 1800 s) that is 0.47 m/s, and most test cases draw their velocities uniformly from [−1, 1] m/s. Just outside the band the zonal velocity is not capped, and at the band edge C = |u|·sqrt(dt/κ)/2, which is 1.5 for |u| = 1 m/s (`P09-D04`, documented only: a fix would change the CUDA kernel as well as the reference).
+  - Measured while preparing this documentation, not by the test suite: with |u| = |v| = 1 m/s, the largest frozen-coefficient amplification factor per step is 1.0018 on the 96×48 grid, 1.079 on 256×128, and 1.65 on 2048×1024. On the large grid the worst row is row 22, just outside the band, where C_x = 1.45.
+  - The clamp acts in six of the twelve cases, not only in `sharp_front`, which tests it on purpose. Centred differences are not monotone, and the growth adds to that. Compared with a run without the clamp, it changes 3,507 cells of `complex_coastline`, 50 of `island_chains`, 9 of `polar_coastlines`, 1 of `mixed_neighbourhoods` and 7,816 of `large_grid`. Without the clamp, `complex_coastline` (256×128) leaves [0,1] by up to about 60 after its 30 steps, and `large_grid` by up to 0.86 after its 3 steps and by about 9.6e5 after 30 steps.
+  - The tests stay valid: the GPU and the CPU run the same scheme, the measured growth G enters the tolerance, and every GPU-vs-GPU comparison is bitwise. The cases are short (1 to 50 steps), which limits the growth.
+- **What is conserved.** On a row with no land, where the clamp does not act and u is the same in every cell (for example u = 0), zonal advection and zonal diffusion change the row sum only by rounding. The periodic differences telescope. `zonal_diffusion_conservation` checks this for diffusion alone. The meridional diffusion of rows 1 to H−2 telescopes too, apart from boundary terms at the first and last rows: with no land, no clamp action and u = v = 0, the unweighted grid total changes only by rounding when the field is flat across rows 0 and 1 and across rows H−2 and H−1. The physical, area-weighted (cos-latitude) total is not kept. No test checks anything beyond the zonal row sums. These figures were measured on a 96×48 grid with no land:
+  - With u varying along the row, the advection is not in flux form. One step changed a row sum by 0.033.
+  - The first and last rows have no meridional terms of their own, but rows 1 and H−2 read them. The exchange is one-way: with row 0 at 0 and every other row at 1 (u = v = 0, r_y = 0.2), row 1 lost 0.63 in 10 steps while row 0 stayed 0.
+  - The meridional diffusion has no cos(latitude) metric term. For a bump away from the first and last rows (u = v = 0), one step changed the unweighted total by a relative 1.75e-14 (rounding), but the area-weighted (cos-latitude) total by a relative 3.1e-4.
+  - The coastal blend and the clamp do not conserve either.
+- **The poles.** Row 0 lies on the south pole, but its cells evolve separately, under the zonal terms only. Nothing makes them one value: after the 20 steps of `island_chains`, row 0 spans 0.55. Nothing connects the grid across a pole either. The last row lies one spacing short of the north pole. On every test grid except 2048×1024, row 0 is the only row inside the band.
+- **CUDA error handling.** `advance_step` returns nothing, checks nothing and does not synchronise. The GPU harness wraps every runtime call in a check. After the last step of a run it calls `cudaGetLastError()`, for launch and configuration errors, then `cudaDeviceSynchronize()`, for errors raised while a kernel runs. A failure is therefore detected, but not which launch failed. A wrong or non-finite value raises no CUDA error, and neither does an out-of-range access that stays inside an allocation. Other checks cover those: the comparison with the CPU reference within the derived tolerance (`kTolStep` × steps × G), and the closed-form cases, detect a wrong finite value; the finiteness check detects a non-finite value; the guard rows and compute-sanitizer detect out-of-range accesses. The int cell index limits a grid to at most 2³¹ cells, and that limit is not checked.
+- **Mask values.** The mask must be 0 or 1, and this is not checked. Advection-diffusion treats any non-zero value as ocean, while the blend and the accumulator treat only 1 as ocean.
 - G is measured from one seeded perturbation per case. It is an observed growth, not a proven bound.
 - racecheck covers shared memory only (see above).
 
@@ -165,6 +177,7 @@ compute-sanitizer is found through the `TRACER_STENCIL_COMPUTE_SANITIZER` enviro
   - a closed-form check that could not fail;
   - invalid JSON for non-finite results;
   - a sanitizer round without positive controls, which also lacked memcheck padding.
+- **Defect in the scheme, documented only:** one, `P09-D04`. The advection cap applies only where the diffusion cap binds, so just outside the polar band the zonal Courant number is unlimited (see Known limitations). It is not fixed, because a fix would change the CUDA kernel, and the GPU results recorded here would have to be measured again.
 - **AI assistance.** This code was developed with AI assistance, and it is not presented as hand-written.
   - **Source code.** It was developed with AI coding assistants at the owner's direction. The per-file proportion is not stated here.
   - **Adaptation work.** The port and every modification recorded in the manifest were made with Claude Code at the owner's direction.

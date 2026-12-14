@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin ai-content-engine
-// @changes M-10-26, M-10-27, M-10-28, M-10-31
+// @changes M-10-26, M-10-27, M-10-28, M-10-31, M-10-36, M-10-38
 
 /**
  * Read-only adapter: transaction-safety proofs on a fully fake driver module (no database, no network).
@@ -13,10 +13,32 @@
 import assert from 'node:assert/strict';
 import { cfgOf, fakeModule, loaderFor, newLog, PRIMARY, READ_MODE, FAKE_AGENT, type CallLog, type FakeOpts } from '../helpers/fake-driver.ts';
 import { assertGuardRejectsAsync, type Lib, type Scenario } from './lib.ts';
-import type { GraphConfig } from '../../src/index.ts';
+import type { GraphConfig, GraphModuleLike } from '../../src/index.ts';
 
 function adapterWith(lib: Lib, log: CallLog, opts: FakeOpts = {}, cfg: GraphConfig = cfgOf()) {
   return lib.createNeo4jReadAdapter({ config: cfg, moduleLoader: loaderFor(log, opts) });
+}
+
+/** Property names that are special on ordinary JavaScript objects; each is a legal Neo4j key or column alias. */
+const SPECIAL_NAMES = ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'valueOf'] as const;
+
+/** An object whose given keys are own data properties, built without plain assignment (as a decoder might). */
+function ownDataObject(entries: readonly (readonly [string, unknown])[]): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of entries) Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
+  return o;
+}
+
+/** `value` is an ordinary object whose own enumerable data properties are exactly `keys`, in that order. */
+function assertOwnDataKeys(value: unknown, keys: readonly string[], label: string): Record<string, unknown> {
+  assert.ok(typeof value === 'object' && value !== null && !Array.isArray(value), `${label}: an object`);
+  assert.equal(Object.getPrototypeOf(value), Object.prototype, `${label}: prototype unchanged (Object.prototype)`);
+  assert.deepEqual(Object.keys(value), keys, `${label}: every key kept as an own enumerable property`);
+  for (const k of keys) {
+    const d = Object.getOwnPropertyDescriptor(value, k);
+    assert.ok(d && 'value' in d && d.enumerable && d.writable, `${label}: '${k}' is an own enumerable data property`);
+  }
+  return value as Record<string, unknown>;
 }
 
 export const adapterScenarios = {
@@ -222,6 +244,140 @@ export const adapterScenarios = {
     assert.equal(lib.normalizeGraphValue(5n), 5, 'small bigint -> number');
     assert.equal(lib.normalizeGraphValue(undefined), null);
     assert.equal(JSON.stringify(lib.normalizeGraphValue({ b: [int(1), { d: 1, c: 2 }], a: null })), '{"a":null,"b":[1,{"c":2,"d":1}]}', 'nested, keys sorted');
+  }) as Scenario,
+
+  adapterNormalisationKeepsSpecialPropertyNamesAsOwnData: (async (lib) => {
+    // Regression for P10-D06: every database-derived key is kept as an own data property, __proto__ included.
+    const sorted = [...SPECIAL_NAMES].sort();
+    // A map whose keys are all special names, each holding a nested map (the case where plain assignment to
+    // '__proto__' would replace the prototype) next to a primitive.
+    const map = ownDataObject(SPECIAL_NAMES.map((k) => [k, ownDataObject([['name', k], ['__proto__', 1]])]));
+    const out = assertOwnDataKeys(lib.normalizeGraphValue(map), sorted, 'map');
+    for (const k of SPECIAL_NAMES) {
+      const inner = assertOwnDataKeys(out[k], ['__proto__', 'name'], `map.${k}`);
+      assert.equal(inner['name'], k, `map.${k}.name`);
+      assert.equal(inner['__proto__'], 1, `map.${k}.__proto__ is the stored value`);
+    }
+    // A null value (an ordinary graph value) under '__proto__': plain assignment would set the prototype to null.
+    const withNull = lib.normalizeGraphValue(ownDataObject([['__proto__', null], ['a', 1]]));
+    assert.equal(assertOwnDataKeys(withNull, ['__proto__', 'a'], 'null under __proto__')['__proto__'], null, 'null is stored');
+    // Nested inside lists, and in node- and relationship-shaped values (properties maps under fixed driver fields).
+    const props = () => ownDataObject([['__proto__', { polluted: true }], ['constructor', 'c'], ['valueOf', 3]]);
+    const node = { identity: 1, labels: ['Item'], properties: props(), elementId: '4:x:1' };
+    const rel = { identity: 2, start: 1, end: 1, type: 'LINKS', properties: props(), elementId: '5:x:2' };
+    const nested = lib.normalizeGraphValue({ list: [[node], rel] }) as { list: [[unknown], unknown] };
+    for (const [value, label] of [[nested.list[0][0], 'node'], [nested.list[1], 'relationship']] as const) {
+      const p = assertOwnDataKeys((value as Record<string, unknown>)['properties'], ['__proto__', 'constructor', 'valueOf'], `${label}.properties`);
+      assertOwnDataKeys(p['__proto__'], ['polluted'], `${label}.properties.__proto__`);
+    }
+    // JSON text input (JSON.parse creates an own '__proto__') survives normalisation and a JSON round trip.
+    const text = '{"__proto__":{"polluted":true},"hasOwnProperty":"h","prototype":[{"toString":"t"}]}';
+    const fromJson = lib.normalizeGraphValue(JSON.parse(text));
+    assert.equal(JSON.stringify(fromJson), text, 'JSON round trip keeps every key');
+    assertOwnDataKeys(JSON.parse(JSON.stringify(fromJson)), ['__proto__', 'hasOwnProperty', 'prototype'], 'round-tripped');
+    assert.equal((fromJson as { polluted?: unknown }).polluted, undefined, 'nothing is inherited from the stored value');
+    // Column names: a record key such as `__proto__` (RETURN ... AS `__proto__`) is kept on the row too.
+    const log = newLog();
+    const row = ownDataObject([...SPECIAL_NAMES.map((k) => [k, { v: k }] as const), ['ok', 1]]);
+    const adapter = adapterWith(lib, log, { rowsFor: () => [row] });
+    const res = await adapter.runNamed(PRIMARY, 'ping');
+    await adapter.close();
+    const r0 = assertOwnDataKeys(res.rows[0], [...SPECIAL_NAMES, 'ok'], 'row');
+    assert.deepEqual(r0['__proto__'], { v: '__proto__' }, 'row.__proto__ is the column value');
+    assert.equal(JSON.parse(JSON.stringify(res.rows))[0]['__proto__'].v, '__proto__', 'row serialises the column');
+    assert.equal(Object.hasOwn(Object.prototype, 'polluted') || Object.hasOwn(Object.prototype, 'v'), false, 'Object.prototype untouched');
+  }) as Scenario,
+
+  adapterRetriesTheModuleLoadAfterAFailure: (async (lib) => {
+    // Regression for P10-D07: a rejected module load is not cached.
+    const log = newLog();
+    const failure = new Error('driver module failed to load (simulated)');
+    let loads = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const adapter = lib.createNeo4jReadAdapter({
+      config: cfgOf(),
+      moduleLoader: async () => {
+        loads += 1;
+        if (loads === 1) {
+          await gate;
+          throw failure;
+        }
+        return fakeModule(log);
+      },
+    });
+    // Two callers arrive while the first load is still pending: they share it and both see its failure.
+    const first = adapter.runNamed(PRIMARY, 'ping');
+    const second = adapter.runNamed(PRIMARY, 'labels');
+    assert.equal(loads, 1, 'concurrent callers during a pending load share one load');
+    release();
+    await assert.rejects(first, (e) => e === failure, 'first caller sees the load failure');
+    await assert.rejects(second, (e) => e === failure, 'second caller sees the same failure');
+    assert.equal(log.driverConfigs.length, 0, 'a failed load created no driver');
+    // The rejected load is not kept: the next call loads again and succeeds; a successful load is then reused.
+    const res = await adapter.runNamed(PRIMARY, 'ping');
+    assert.deepEqual(res.rows, [{ ok: 1 }], 'the call after the failure succeeds');
+    assert.equal(loads, 2, 'the module was loaded again after the failure');
+    await adapter.runNamed(PRIMARY, 'labels');
+    assert.equal(loads, 2, 'a successful load is cached');
+    await adapter.close();
+  }) as Scenario,
+
+  adapterRetriesDriverCreationAfterAFailure: (async (lib) => {
+    // Regression for P10-D07: a rejected driver creation is not cached for its URI.
+    const log = newLog();
+    const failure = new Error('driver creation failed (simulated)');
+    let creations = 0;
+    const base = fakeModule(log);
+    const mod: GraphModuleLike = {
+      ...base,
+      driver: (uri, auth, config) => {
+        creations += 1;
+        if (creations === 1) throw failure;
+        return base.driver(uri, auth, config);
+      },
+    };
+    let loads = 0;
+    const adapter = lib.createNeo4jReadAdapter({ config: cfgOf(), moduleLoader: async () => { loads += 1; return mod; } });
+    await assert.rejects(adapter.runNamed(PRIMARY, 'ping'), (e) => e === failure, 'the creation failure propagates');
+    const res = await adapter.runNamed(PRIMARY, 'ping');
+    assert.deepEqual(res.rows, [{ ok: 1 }], 'the call after the failure succeeds');
+    assert.equal(creations, 2, 'the driver was created again after the failure');
+    await adapter.runNamed(PRIMARY, 'labels');
+    assert.equal(creations, 2, 'a created driver is cached per URI');
+    assert.equal(loads, 1, 'the module load succeeded once and was not repeated');
+    await adapter.close();
+    assert.equal(log.closedDrivers, 1, 'close() closes the one driver that was created');
+  }) as Scenario,
+
+  adapterAcceptsALoaderThatReturnsAThenable: (async (lib) => {
+    // Regression for P10-D08 (fixed by M-10-37).
+    // The declared type asks for a Promise, but an untyped caller may return any thenable (an object with only a
+    // then method). The adapter must adopt it like await does, and still drop a rejected load from its cache.
+    const log = newLog();
+    const failure = new Error('thenable load failed (simulated)');
+    let loads = 0;
+    const thenableLoader = (): Promise<GraphModuleLike> => {
+      loads += 1;
+      const outcome = loads;
+      const thenable = {
+        then(onFulfilled: (m: GraphModuleLike) => unknown, onRejected: (e: unknown) => unknown) {
+          if (outcome === 1) return onRejected(failure);
+          return onFulfilled(fakeModule(log));
+        },
+      };
+      return thenable as unknown as Promise<GraphModuleLike>;
+    };
+    const adapter = lib.createNeo4jReadAdapter({ config: cfgOf(), moduleLoader: thenableLoader });
+    await assert.rejects(adapter.runNamed(PRIMARY, 'ping'), (e) => e === failure, 'a rejected thenable load propagates its own error');
+    const res = await adapter.runNamed(PRIMARY, 'ping');
+    assert.deepEqual(res.rows, [{ ok: 1 }], 'a fulfilled thenable load is used');
+    assert.equal(loads, 2, 'the rejected thenable load was retried');
+    await adapter.runNamed(PRIMARY, 'labels');
+    assert.equal(loads, 2, 'a fulfilled thenable load is cached');
+    await adapter.close();
   }) as Scenario,
 
   adapterModuleLoaderIsCalledLazilyAndOnce: (async (lib) => {

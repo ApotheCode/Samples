@@ -58,7 +58,8 @@
         "M-03-24",
         "M-03-25",
         "M-03-26",
-        "M-03-57"
+        "M-03-57",
+        "M-03-65"
       ]
     },
     {
@@ -82,7 +83,8 @@
         "M-03-41",
         "M-03-58",
         "M-03-59",
-        "M-03-60"
+        "M-03-60",
+        "M-03-64"
       ]
     },
     {
@@ -98,7 +100,8 @@
       "modifications": [
         "M-03-50",
         "M-03-51",
-        "M-03-61"
+        "M-03-61",
+        "M-03-66"
       ]
     },
     {
@@ -446,6 +449,27 @@
       "type": "test-adaptation",
       "description": "Test names use the neutral defect ids. Added tests not present in the source: an AbortError whose message matches the network pattern and does not say \"aborted\"; a zero base delay at a large attempt number; invalid delay policies in backoffDelayMs and withRetry; and NaN and Infinity values from the retryAfterMs hook.",
       "reason": "Exercises the AbortError check on its own (P03-D03), and regression tests for P03-D21."
+    },
+    {
+      "id": "M-03-64",
+      "file": "src/claudeProvider.ts",
+      "type": "comment-edit",
+      "description": "The header comment states the Retry-After policy (parsed by parseRetryAfterMs, capped at 60 s, a missing, unparsable or past value leaves the exponential backoff, no overall deadline) and the retry-safety contract: the Messages API call is a non-idempotent POST sent without an idempotency key, a retry after a timeout, a dropped connection or a 5xx resends the identical body and can run and bill the generation more than once, a 4xx other than 429 is not retried apart from the single resend without temperature, and maxRetries: 0 disables retries. No logic change.",
+      "reason": "The comment did not say that retries can duplicate work the API has already done, or how an unusable Retry-After is treated."
+    },
+    {
+      "id": "M-03-65",
+      "file": "src/retry.ts",
+      "type": "comment-edit",
+      "description": "The design notes state that withRetry re-runs fn without knowing whether it is safe to repeat, so a non-idempotent operation can run more than once, and that there is no overall deadline: with a random source returning values in [0, 1) the total wait is at most (maxAttempts - 1) * maxDelayMs plus the attempts themselves, and backoffDelayMs does not clamp the jittered value for an injected random of 1 or more. No logic change.",
+      "reason": "Documents the retry-safety contract of the generic helper."
+    },
+    {
+      "id": "M-03-66",
+      "file": "test/claudeProvider.test.ts",
+      "type": "test-adaptation",
+      "description": "Added tests not present in the source that pin existing behaviour: the Retry-After wait for delta-seconds and the three HTTP-date forms, the fall-back to the exponential backoff for zero, negative, fractional, signed, exponent, list, text, past, trailing-text and impossible values, the 60 s cap on every wait; and the retry-safety contract: the identical request body is resent after 500, 503, 529, 429, a connection-timeout error, a network failure and the provider's own per-attempt timeout, a request answered with 400, 401, 403, 404, 408, 409, 413 or 422 is sent once, and maxRetries: 0 sends once.",
+      "reason": "Pins the documented Retry-After policy and retry-safety contract. These are not regression tests; they pass against the code before this change."
     }
   ],
   "defects": [

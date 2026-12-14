@@ -13,7 +13,8 @@
         "M-11-03",
         "M-11-04",
         "M-11-05",
-        "M-11-06"
+        "M-11-06",
+        "M-11-30"
       ]
     },
     {
@@ -28,7 +29,8 @@
         "M-11-09",
         "M-11-10",
         "M-11-11",
-        "M-11-12"
+        "M-11-12",
+        "M-11-29"
       ]
     },
     {
@@ -66,6 +68,10 @@
     },
     {
       "path": "core/tests/mutation_controls.cpp",
+      "classification": "new"
+    },
+    {
+      "path": "core/tests/edge_case_checks.cpp",
       "classification": "new"
     },
     {
@@ -116,7 +122,8 @@
         "M-11-22",
         "M-11-23",
         "M-11-24",
-        "M-11-25"
+        "M-11-25",
+        "M-11-31"
       ]
     },
     {
@@ -160,6 +167,14 @@
     },
     {
       "path": "plugin/build_plugin.py",
+      "classification": "new"
+    },
+    {
+      "path": "tools/plot_concentration.py",
+      "classification": "new"
+    },
+    {
+      "path": "figures/one_compartment_curves.svg",
       "classification": "new"
     },
     {
@@ -369,6 +384,27 @@
       "type": "sanitisation",
       "description": "Removed the compound identifiers and the provider and model-selector assertion.",
       "reason": "Disclosure; the interface is excluded."
+    },
+    {
+      "id": "M-11-29",
+      "file": "core/src/one_compartment.cpp",
+      "type": "defect-fix",
+      "description": "auc_to_infinity returns 0 with status ok for a zero dose, whatever the elimination rate. Before, a zero dose with k = 0 was reported as unbounded, although C(t) = 0 for all t and the area is exactly 0. A positive dose with k = 0 is still unbounded.",
+      "reason": "Fixes P11-D05."
+    },
+    {
+      "id": "M-11-30",
+      "file": "core/include/kinetics/one_compartment.hpp",
+      "type": "comment-edit",
+      "description": "Documented that ka = 0 is a route selector for the IV bolus, not an absorption rate of zero: the absorption model tends to C = 0 as ka tends to 0 and to the IV bolus as ka tends to infinity, so the model is discontinuous at ka = 0 by design. Documented the zero-dose results of peak and auc_to_infinity.",
+      "reason": "Accuracy: the route and a zero absorption rate were not distinguished; documents the fix for P11-D05."
+    },
+    {
+      "id": "M-11-31",
+      "file": "plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h",
+      "type": "comment-edit",
+      "description": "The absorption-rate, Unbounded and AUC comments state that 0 selects the IV route and is not a zero absorption rate, and that a zero dose has an AUC of 0 with status Ok for any elimination rate.",
+      "reason": "Keeps the adapter's documentation consistent with the core (P11-D05)."
     }
   ],
   "defects": [
@@ -411,6 +447,16 @@
       "description": "The superposition function was documented with the IV-bolus formula, while its implementation also superposed absorption doses. The documentation now matches the implementation, and a test checks absorption regimens against time-shifted single doses.",
       "status": "fixed-in-portfolio",
       "regression_test": "core/tests/analytic_checks.cpp"
+    },
+    {
+      "id": "P11-D05",
+      "origin": "portfolio-adaptation",
+      "files": [
+        "core/src/one_compartment.cpp"
+      ],
+      "description": "auc_to_infinity, added during the adaptation and published in the 2026-12-14 release, checked k = 0 before the dose, so a zero dose with no elimination returned status unbounded (value 0) although the concentration is 0 at every time and the area is exactly 0. A zero dose now gives 0 with status ok for any k (M-11-29); a positive dose with k = 0 is still unbounded. The defect was corrected after that release, not before it. The test zero_dose_and_route failed two checks on the previous code and passes on the fixed code.",
+      "status": "fixed-in-portfolio",
+      "regression_test": "core/tests/edge_case_checks.cpp"
     }
   ],
   "excluded": [

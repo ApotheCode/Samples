@@ -1,6 +1,6 @@
 // @provenance sanitised-adaptation
 // @origin company-website
-// @changes M-01-15, M-01-16
+// @changes M-01-15, M-01-16, M-01-30
 
 import type { Metadata } from 'next'
 import { Container } from '@/components/ui/Container'
@@ -8,10 +8,23 @@ import { Button } from '@/components/ui/Button'
 import { DEMO_SITE } from '@/content/demo'
 import { firstName, readBookingDetails, type SearchParams } from '@/lib/bookingDetails'
 
+// Privacy: this page reads the invitee's name and email address, the event
+// type, the start time and the location from the query string, and renders
+// them. A URL carrying them is kept in browser history and in the access logs
+// of every server, proxy or CDN that handles the request, and is visible to any
+// script on the page. This code never puts them into a URL itself; they appear
+// only when a scheduling service's redirect appends them. The meta referrer
+// below applies only to requests started after the browser parses it, and
+// Next.js renders it after the stylesheet and script tags in <head>, so it does
+// not cover those first asset requests. src/proxy.ts therefore also sends a
+// Referrer-Policy: no-referrer response header for this route, which covers the
+// whole document; the meta is a fallback where that header is not served.
+// Neither does anything about the other channels.
 export const metadata: Metadata = {
   title: 'Booking Confirmed',
   description: 'Confirmation page for the scheduling demo.',
   robots: { index: false, follow: false },
+  referrer: 'no-referrer',
 }
 
 interface DetailRowProps {

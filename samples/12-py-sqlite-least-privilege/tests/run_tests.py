@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 SAMPLE_ROOT = Path(__file__).resolve().parent.parent
-EXPECTED_TESTS = 66
+EXPECTED_TESTS = 67
 
 
 def main() -> int:

@@ -2,7 +2,7 @@
   "name": "apothecode-samples",
   "version": "1.0.0",
   "private": true,
-  "description": "ApotheCode engineering samples: tested TypeScript code derived from production systems, with provenance and documentation.",
+  "description": "ApotheCode engineering samples: tested TypeScript, Python, C++, CUDA, Cypher, SQL and Unreal Engine 5 code derived from ApotheCode codebases, with provenance, verification evidence and documentation.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {

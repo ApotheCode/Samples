@@ -33,18 +33,19 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `src/app/globals.css` | sanitised-adaptation | `company-website` | M-01-22 |
 | `src/app/layout.tsx` | sanitised-adaptation | `company-website` | M-01-19, M-01-20, M-01-21 |
 | `src/app/page.tsx` | new | — | — |
-| `src/app/thank-you/page.tsx` | sanitised-adaptation | `company-website` | M-01-15, M-01-16 |
+| `src/app/thank-you/page.tsx` | sanitised-adaptation | `company-website` | M-01-15, M-01-16, M-01-30 |
 | `src/components/layout/Navbar.tsx` | sanitised-adaptation | `company-website` | M-01-04, M-01-05, M-01-06, M-01-23 |
 | `src/components/layout/ThemeProvider.tsx` | extracted-verbatim | `company-website` | — |
 | `src/components/layout/ThemeToggle.tsx` | sanitised-adaptation | `company-website` | M-01-01, M-01-26 |
 | `src/components/ui/Button.tsx` | sanitised-adaptation | `company-website` | M-01-02, M-01-03 |
-| `src/components/ui/CalendlyInlineEmbed.tsx` | sanitised-adaptation | `company-website` | M-01-07, M-01-08, M-01-09, M-01-10, M-01-11, M-01-12 |
+| `src/components/ui/CalendlyInlineEmbed.tsx` | sanitised-adaptation | `company-website` | M-01-07, M-01-08, M-01-09, M-01-10, M-01-11, M-01-12, M-01-29 |
 | `src/components/ui/Container.tsx` | extracted-verbatim | `company-website` | — |
 | `src/components/ui/SectionHeading.tsx` | extracted-verbatim | `company-website` | — |
 | `src/content/demo.ts` | new | — | — |
 | `src/lib/bookingDetails.ts` | sanitised-adaptation | `company-website` | M-01-16, M-01-17, M-01-18, M-01-25, M-01-28 |
 | `src/lib/bookingUrl.ts` | new | — | — |
 | `src/lib/utils.ts` | extracted-verbatim | `company-website` | — |
+| `src/proxy.ts` | new | — | — |
 | `test/Button.test.tsx` | new | — | — |
 | `test/CalendlyInlineEmbed.test.tsx` | new | — | — |
 | `test/Navbar.test.tsx` | new | — | — |
@@ -52,6 +53,7 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `test/bookingDetails.test.ts` | new | — | — |
 | `test/bookingUrl.test.ts` | new | — | — |
 | `test/pages.test.tsx` | new | — | — |
+| `test/proxy.test.ts` | new | — | — |
 | `test/setup.ts` | new | — | — |
 | `tsconfig.json` | sanitised-adaptation | `company-website` | M-01-24, M-01-27 |
 | `vitest.config.ts` | new | — | — |
@@ -65,16 +67,16 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `package.json` | new | — | — |
 | `src/audio/requestValidation.ts` | sanitised-adaptation | `ai-content-engine` | M-02-08, M-02-09, M-02-10, M-02-25, M-02-26 |
 | `src/audio/sanitize.ts` | sanitised-adaptation | `ai-content-engine` | M-02-01, M-02-02, M-02-03, M-02-04, M-02-05, M-02-06, M-02-07, M-02-30, M-02-34 |
-| `src/images/imageValidation.ts` | sanitised-adaptation | `ai-content-engine` | M-02-18, M-02-19, M-02-20 |
+| `src/images/imageValidation.ts` | sanitised-adaptation | `ai-content-engine` | M-02-18, M-02-19, M-02-20, M-02-35 |
 | `src/images/requestValidation.ts` | sanitised-adaptation | `ai-content-engine` | M-02-11, M-02-12, M-02-13, M-02-27, M-02-28 |
 | `src/index.ts` | new | — | — |
 | `src/llm/requestValidation.ts` | sanitised-adaptation | `ai-content-engine` | M-02-14, M-02-15, M-02-16, M-02-17, M-02-29 |
 | `src/policyCap.ts` | new | — | — |
 | `src/untypedInput.ts` | new | — | — |
 | `test/adapted/audioIds.test.ts` | sanitised-adaptation | `ai-content-engine` | M-02-22, M-02-31, M-02-32 |
-| `test/adapted/imageRequestAndBytes.test.ts` | sanitised-adaptation | `ai-content-engine` | M-02-23, M-02-33 |
+| `test/adapted/imageRequestAndBytes.test.ts` | sanitised-adaptation | `ai-content-engine` | M-02-23, M-02-33, M-02-37 |
 | `test/adapted/textRequest.test.ts` | sanitised-adaptation | `ai-content-engine` | M-02-24 |
-| `test/fixtures/imageBytes.ts` | sanitised-adaptation | `ai-content-engine` | M-02-21 |
+| `test/fixtures/imageBytes.ts` | sanitised-adaptation | `ai-content-engine` | M-02-21, M-02-36 |
 | `test/imageValidation.test.ts` | new | — | — |
 | `test/requestValidation.test.ts` | new | — | — |
 | `test/sanitize.test.ts` | new | — | — |
@@ -89,14 +91,14 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `eslint.config.mjs` | new | — | — |
 | `package.json` | new | — | — |
 | `src/async.ts` | extracted-verbatim | `ai-content-engine` | — |
-| `src/claudeProvider.ts` | sanitised-adaptation | `ai-content-engine` | M-03-30, M-03-31, M-03-32, M-03-33, M-03-34, M-03-35, M-03-36, M-03-37, M-03-38, M-03-39, M-03-40, M-03-41, M-03-58, M-03-59, M-03-60 |
+| `src/claudeProvider.ts` | sanitised-adaptation | `ai-content-engine` | M-03-30, M-03-31, M-03-32, M-03-33, M-03-34, M-03-35, M-03-36, M-03-37, M-03-38, M-03-39, M-03-40, M-03-41, M-03-58, M-03-59, M-03-60, M-03-64 |
 | `src/errors.ts` | sanitised-adaptation | `ai-content-engine` | M-03-01, M-03-02, M-03-04, M-03-05 |
 | `src/index.ts` | new | — | — |
 | `src/rateLimiter.ts` | sanitised-adaptation | `ai-content-engine` | M-03-10, M-03-11, M-03-55, M-03-56 |
-| `src/retry.ts` | sanitised-adaptation | `research-ingestion` | M-03-20, M-03-21, M-03-22, M-03-23, M-03-24, M-03-25, M-03-26, M-03-57 |
+| `src/retry.ts` | sanitised-adaptation | `research-ingestion` | M-03-20, M-03-21, M-03-22, M-03-23, M-03-24, M-03-25, M-03-26, M-03-57, M-03-65 |
 | `src/types.ts` | sanitised-adaptation | `ai-content-engine` | M-03-03 |
 | `test/async.test.ts` | new | — | — |
-| `test/claudeProvider.test.ts` | sanitised-adaptation | `ai-content-engine` | M-03-50, M-03-51, M-03-61 |
+| `test/claudeProvider.test.ts` | sanitised-adaptation | `ai-content-engine` | M-03-50, M-03-51, M-03-61, M-03-66 |
 | `test/errors.test.ts` | sanitised-adaptation | `ai-content-engine` | M-03-52 |
 | `test/integration.sdk.test.ts` | new | — | — |
 | `test/rateLimiter.test.ts` | sanitised-adaptation | `ai-content-engine` | M-03-53, M-03-62 |
@@ -133,12 +135,12 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `.gitignore` | new | — | — |
 | `README.md` | new | — | — |
 | `money_kernel/__init__.py` | new | — | — |
-| `money_kernel/fifo_lots.py` | sanitised-adaptation | `python-platform-codebase` | M-06-07, M-06-08, M-06-09, M-06-10, M-06-11, M-06-19 |
-| `money_kernel/money.py` | sanitised-adaptation | `python-application-codebase` | M-06-01, M-06-02, M-06-03, M-06-04, M-06-05, M-06-06, M-06-17, M-06-18 |
+| `money_kernel/fifo_lots.py` | sanitised-adaptation | `python-platform-codebase` | M-06-07, M-06-08, M-06-09, M-06-10, M-06-11, M-06-19, M-06-21 |
+| `money_kernel/money.py` | sanitised-adaptation | `python-application-codebase` | M-06-01, M-06-02, M-06-03, M-06-04, M-06-05, M-06-06, M-06-17, M-06-18, M-06-22 |
 | `tests/mutation_controls.py` | new | — | — |
 | `tests/run_tests.py` | new | — | — |
 | `tests/test_fifo_lots.py` | new | — | — |
-| `tests/test_money.py` | sanitised-adaptation | `python-application-codebase` | M-06-12, M-06-13, M-06-14, M-06-15, M-06-16, M-06-20 |
+| `tests/test_money.py` | sanitised-adaptation | `python-application-codebase` | M-06-12, M-06-13, M-06-14, M-06-15, M-06-16, M-06-20, M-06-23 |
 | `tests/test_properties.py` | new | — | — |
 
 ## 07-cpp-spherical-lattice-noise (`07-cpp-spherical-lattice-noise`)
@@ -149,11 +151,12 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `CMakeLists.txt` | new | — | — |
 | `CMakePresets.json` | new | — | — |
 | `README.md` | new | — | — |
+| `docs/sphere-noise-equirectangular.svg` | new | — | — |
 | `include/lattice_noise/hash.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-01, M-07-02, M-07-03, M-07-04 |
 | `include/lattice_noise/sphere_noise.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-15, M-07-16, M-07-17, M-07-18, M-07-19, M-07-35 |
 | `include/lattice_noise/torus_noise.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-07, M-07-08, M-07-09, M-07-10 |
 | `src/hash.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-05, M-07-06 |
-| `src/sphere_noise.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-20, M-07-21, M-07-22, M-07-23, M-07-24, M-07-25, M-07-26, M-07-33, M-07-34 |
+| `src/sphere_noise.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-20, M-07-21, M-07-22, M-07-23, M-07-24, M-07-25, M-07-26, M-07-33, M-07-34, M-07-37 |
 | `src/torus_noise.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-11, M-07-12, M-07-13, M-07-14 |
 | `tests/CMakeLists.txt` | new | — | — |
 | `tests/emit_oracle_outputs.cpp` | new | — | — |
@@ -167,11 +170,12 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `tests/oracle/lattice_noise_oracle.py` | new | — | — |
 | `tests/reference_checks.cpp` | new | — | — |
 | `tests/sanitizer_canary.cmake` | new | — | — |
-| `tests/sphere_gates.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-27, M-07-28, M-07-29, M-07-30, M-07-31, M-07-32, M-07-36 |
+| `tests/sphere_gates.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-07-27, M-07-28, M-07-29, M-07-30, M-07-31, M-07-32, M-07-36, M-07-38 |
 | `tests/test_support.hpp` | new | — | — |
 | `tests/vectors/generate_splitmix64_vectors.c` | new | — | — |
 | `tests/vectors/guard_test_reference.c` | new | — | — |
 | `tests/vectors/splitmix64_reference.txt` | new | — | — |
+| `tools/render_sphere_map.py` | new | — | — |
 
 ## 08-ts-crash-safe-file-state (`08-ts-crash-safe-file-state`)
 
@@ -180,10 +184,10 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `.gitignore` | new | — | — |
 | `README.md` | new | — | — |
 | `src/atomic-file.ts` | sanitised-adaptation | `ai-content-engine` | M-08-09, M-08-10, M-08-11, M-08-12, M-08-13, M-08-14, M-08-15 |
-| `src/file-mutex.ts` | sanitised-adaptation | `ai-content-engine` | M-08-04, M-08-05, M-08-06, M-08-07, M-08-08, M-08-25 |
+| `src/file-mutex.ts` | sanitised-adaptation | `ai-content-engine` | M-08-04, M-08-05, M-08-06, M-08-07, M-08-08, M-08-25, M-08-28, M-08-29, M-08-33 |
 | `src/index.ts` | new | — | — |
 | `src/lock-env.ts` | new | — | — |
-| `src/stale-lock.ts` | sanitised-adaptation | `ai-content-engine` | M-08-01, M-08-02, M-08-03 |
+| `src/stale-lock.ts` | sanitised-adaptation | `ai-content-engine` | M-08-01, M-08-02, M-08-03, M-08-27, M-08-32 |
 | `test/atomic-file.test.ts` | new | — | — |
 | `test/concurrent-readers.test.ts` | new | — | — |
 | `test/file-mutex.test.ts` | new | — | — |
@@ -193,8 +197,8 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `test/helpers/process-tree.ts` | new | — | — |
 | `test/helpers/scratch.ts` | new | — | — |
 | `test/mutation.test.ts` | new | — | — |
-| `test/race.test.ts` | sanitised-adaptation | `ai-content-engine` | M-08-16, M-08-17, M-08-18, M-08-19, M-08-20 |
-| `test/scenarios.ts` | sanitised-adaptation | `ai-content-engine` | M-08-21, M-08-22, M-08-26 |
+| `test/race.test.ts` | sanitised-adaptation | `ai-content-engine` | M-08-16, M-08-17, M-08-18, M-08-19, M-08-20, M-08-31, M-08-35 |
+| `test/scenarios.ts` | sanitised-adaptation | `ai-content-engine` | M-08-21, M-08-22, M-08-26, M-08-30, M-08-34 |
 | `test/standalone.test.ts` | new | — | — |
 | `test/stress.test.ts` | new | — | — |
 | `test/workers/file-worker.ts` | new | — | — |
@@ -210,8 +214,8 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `CMakePresets.json` | new | — | — |
 | `README.md` | new | — | — |
 | `include/tracer_stencil/reference.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-10, M-09-11 |
-| `include/tracer_stencil/stencil_kernels.cuh` | sanitised-adaptation | `native-simulation-codebase` | M-09-04, M-09-05, M-09-06, M-09-07, M-09-08, M-09-09 |
-| `include/tracer_stencil/stencil_params.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-01, M-09-02, M-09-03 |
+| `include/tracer_stencil/stencil_kernels.cuh` | sanitised-adaptation | `native-simulation-codebase` | M-09-04, M-09-05, M-09-06, M-09-07, M-09-08, M-09-09, M-09-36 |
+| `include/tracer_stencil/stencil_params.hpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-01, M-09-02, M-09-03, M-09-35 |
 | `src/reference.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-12, M-09-13, M-09-14 |
 | `tests/CMakeLists.txt` | sanitised-adaptation | `native-simulation-codebase` | M-09-27 |
 | `tests/cases.cpp` | sanitised-adaptation | `native-simulation-codebase` | M-09-15, M-09-16, M-09-17, M-09-18, M-09-19 |
@@ -283,9 +287,9 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `cypher/refused/string-literal-comment-inversion.cypher` | new | — | — |
 | `cypher/refused/terminate-transactions.cypher` | new | — | — |
 | `cypher/refused/two-statements.cypher` | new | — | — |
-| `src/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-13, M-10-14, M-10-15, M-10-16, M-10-17, M-10-29 |
+| `src/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-13, M-10-14, M-10-15, M-10-16, M-10-17, M-10-29, M-10-32, M-10-33, M-10-34, M-10-37 |
 | `src/config.ts` | sanitised-adaptation | `ai-content-engine` | M-10-08, M-10-09, M-10-10, M-10-11, M-10-12 |
-| `src/guard.ts` | sanitised-adaptation | `ai-content-engine` | M-10-01, M-10-02, M-10-03, M-10-04, M-10-05 |
+| `src/guard.ts` | sanitised-adaptation | `ai-content-engine` | M-10-01, M-10-02, M-10-03, M-10-04, M-10-05, M-10-35 |
 | `src/index.ts` | new | — | — |
 | `src/probe.ts` | sanitised-adaptation | `ai-content-engine` | M-10-18, M-10-19, M-10-20, M-10-30 |
 | `src/registry.ts` | sanitised-adaptation | `ai-content-engine` | M-10-06, M-10-07 |
@@ -294,7 +298,7 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `test/helpers/paths.ts` | new | — | — |
 | `test/mutation.test.ts` | new | — | — |
 | `test/scenarios.test.ts` | new | — | — |
-| `test/scenarios/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-26, M-10-27, M-10-28, M-10-31 |
+| `test/scenarios/adapter.ts` | sanitised-adaptation | `ai-content-engine` | M-10-26, M-10-27, M-10-28, M-10-31, M-10-36, M-10-38 |
 | `test/scenarios/config.ts` | new | — | — |
 | `test/scenarios/corpus.ts` | new | — | — |
 | `test/scenarios/guard.ts` | sanitised-adaptation | `ai-content-engine` | M-10-23, M-10-24, M-10-25 |
@@ -312,11 +316,12 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `README.md` | new | — | — |
 | `core/CMakeLists.txt` | new | — | — |
 | `core/CMakePresets.json` | new | — | — |
-| `core/include/kinetics/one_compartment.hpp` | sanitised-adaptation | `unreal-game-project` | M-11-01, M-11-02, M-11-03, M-11-04, M-11-05, M-11-06 |
-| `core/src/one_compartment.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-07, M-11-08, M-11-09, M-11-10, M-11-11, M-11-12 |
+| `core/include/kinetics/one_compartment.hpp` | sanitised-adaptation | `unreal-game-project` | M-11-01, M-11-02, M-11-03, M-11-04, M-11-05, M-11-06, M-11-30 |
+| `core/src/one_compartment.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-07, M-11-08, M-11-09, M-11-10, M-11-11, M-11-12, M-11-29 |
 | `core/tests/CMakeLists.txt` | new | — | — |
 | `core/tests/analytic_checks.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-13, M-11-14, M-11-15, M-11-16 |
 | `core/tests/continuity_checks.cpp` | new | — | — |
+| `core/tests/edge_case_checks.cpp` | new | — | — |
 | `core/tests/main.cpp` | new | — | — |
 | `core/tests/mutation_controls.cpp` | new | — | — |
 | `core/tests/no_engine_includes.cmake` | new | — | — |
@@ -324,16 +329,18 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `core/tests/plugin_reuses_core.cmake` | new | — | — |
 | `core/tests/reference_ode.hpp` | new | — | — |
 | `core/tests/test_support.hpp` | new | — | — |
+| `figures/one_compartment_curves.svg` | new | — | — |
 | `plugin/Kinetics/Kinetics.uplugin` | new | — | — |
 | `plugin/Kinetics/Source/Kinetics/Kinetics.Build.cs` | sanitised-adaptation | `unreal-game-project` | M-11-17, M-11-18, M-11-19 |
 | `plugin/Kinetics/Source/Kinetics/Private/KineticsCoreBridge.cpp` | new | — | — |
 | `plugin/Kinetics/Source/Kinetics/Private/KineticsLibrary.cpp` | new | — | — |
 | `plugin/Kinetics/Source/Kinetics/Private/KineticsModule.cpp` | new | — | — |
-| `plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h` | sanitised-adaptation | `unreal-game-project` | M-11-22, M-11-23, M-11-24, M-11-25 |
+| `plugin/Kinetics/Source/Kinetics/Public/KineticsLibrary.h` | sanitised-adaptation | `unreal-game-project` | M-11-22, M-11-23, M-11-24, M-11-25, M-11-31 |
 | `plugin/Kinetics/Source/KineticsTests/KineticsTests.Build.cs` | sanitised-adaptation | `unreal-game-project` | M-11-20, M-11-21 |
 | `plugin/Kinetics/Source/KineticsTests/Private/KineticsTestsModule.cpp` | new | — | — |
 | `plugin/Kinetics/Source/KineticsTests/Private/OneCompartmentTests.cpp` | sanitised-adaptation | `unreal-game-project` | M-11-26, M-11-27, M-11-28 |
 | `plugin/build_plugin.py` | new | — | — |
+| `tools/plot_concentration.py` | new | — | — |
 
 ## 12-py-sqlite-least-privilege (`12-py-sqlite-least-privilege`)
 
@@ -346,7 +353,7 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `sql/schema.sql` | sanitised-adaptation | `python-data-engine` | M-12-15 |
 | `sqlguard/__init__.py` | new | — | — |
 | `sqlguard/authorizer.py` | sanitised-adaptation | `python-data-engine` | M-12-01, M-12-02, M-12-03, M-12-04, M-12-05, M-12-06, M-12-26 |
-| `sqlguard/connection.py` | sanitised-adaptation | `python-data-engine` | M-12-07, M-12-08, M-12-09, M-12-10, M-12-11, M-12-12, M-12-25 |
+| `sqlguard/connection.py` | sanitised-adaptation | `python-data-engine` | M-12-07, M-12-08, M-12-09, M-12-10, M-12-11, M-12-12, M-12-25, M-12-28 |
 | `sqlguard/migrations.py` | sanitised-adaptation | `python-data-engine` | M-12-13, M-12-14, M-12-27 |
 | `tests/__init__.py` | new | — | — |
 | `tests/run_tests.py` | new | — | — |
@@ -355,7 +362,7 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | `tests/test_migration_parser.py` | new | — | — |
 | `tests/test_mutation_controls.py` | new | — | — |
 | `tests/test_policy_tables.py` | sanitised-adaptation | `python-data-engine` | M-12-18, M-12-19 |
-| `tests/test_readonly_wal.py` | sanitised-adaptation | `python-data-engine` | M-12-22, M-12-23 |
+| `tests/test_readonly_wal.py` | sanitised-adaptation | `python-data-engine` | M-12-22, M-12-23, M-12-29 |
 | `tests/test_settings_readback.py` | new | — | — |
 | `tests/test_statement_expiry.py` | sanitised-adaptation | `python-data-engine` | M-12-24 |
 
@@ -365,4 +372,4 @@ Production-derived files name a neutral origin. The owner retains the exact sour
 | --- | --- |
 | extracted-verbatim | 8 |
 | sanitised-adaptation | 87 |
-| new | 191 |
+| new | 198 |

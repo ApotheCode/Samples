@@ -219,7 +219,7 @@ class TestMutationControls(unittest.TestCase):
 
         self.assertMutationCaught(mock.patch.object(C, "finish_erasure", vacuum_only),
                                   [f"{WAL}.TestErasureWalHygiene"],
-                                  ["test_finish_erasure_removes_every_copy_of_the_erased_value",
+                                  ["test_finish_erasure_removes_the_erased_value_from_the_database_files",
                                    "test_checkpoint_refuses_while_a_reader_holds_a_snapshot"])
 
     def test_finish_erasure_that_always_advances(self):

@@ -22,7 +22,7 @@
   ],
   "steps": [
     { "name": "test", "run": ["node", "--test", "--test-concurrency=1", "--test-reporter=tap", "test/*.test.ts"], "timeoutSec": 600,
-      "marker": "# fail 0", "forbid": ["not ok "], "tap": { "minTests": 72 } },
+      "marker": "# fail 0", "forbid": ["not ok "], "tap": { "minTests": 81 } },
     { "name": "typecheck", "run": ["node", "../../node_modules/typescript/bin/tsc", "-p", "tsconfig.json", "--extendedDiagnostics"], "timeoutSec": 300,
       "marker": "Check time:" }
   ],

@@ -216,10 +216,10 @@ function probe(t) {
     const r = spawnSync(argv[0], argv.slice(1), { encoding: "utf8", timeout: 60000, shell: false, windowsHide: true });
     if (r.status === 0) {
       const lines = `${r.stdout}${r.stderr}`.trim().split(/\r?\n/);
-      return { tool: t.tool, declared: t.version, ok: true, version: lines[0], resolved: t.resolve ? lines.at(-1).trim() : argv[0], argv };
+      return { tool: t.tool, declared: t.version, optional: !!t.optional, ok: true, version: lines[0], resolved: t.resolve ? lines.at(-1).trim() : argv[0], argv };
     }
   }
-  return { tool: t.tool, declared: t.version, ok: probes.length === 0, version: null, resolved: null, note: probes.length ? "no probe succeeded" : "recorded from step output" };
+  return { tool: t.tool, declared: t.version, optional: !!t.optional, ok: probes.length === 0, version: null, resolved: null, note: probes.length ? "no probe succeeded" : "recorded from step output" };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -262,10 +262,11 @@ if (isMain) {
         ? await new Promise((ok) => {
             const c = spawn("npm run verify", { cwd: root, env: s.env, shell: true, windowsHide: true });
             let out = "";
+            let timedOut = false;
             c.stdout.on("data", (b) => (out += b));
             c.stderr.on("data", (b) => (out += b));
-            const dl = setTimeout(() => killTree(c), s.timeoutSec * 1000);
-            c.on("close", (code) => { clearTimeout(dl); ok({ code, output: out, timedOut: false, stalled: false, ms: Date.now() - t0 }); });
+            const dl = setTimeout(() => { timedOut = true; killTree(c); }, s.timeoutSec * 1000);
+            c.on("close", (code) => { clearTimeout(dl); ok({ code, output: out, timedOut, stalled: false, ms: Date.now() - t0 }); });
           })
         : await runStep(s.run, { cwd: root, env: s.env ?? process.env, timeoutSec: s.timeoutSec });
       const j = judge(s, r, root, t0);
